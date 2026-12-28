@@ -1,6 +1,6 @@
 -- ============================================================================
 -- CodeConnect MySQL 8+ Development Seed Data
--- Safe to re-run (uses INSERT IGNORE).
+-- Safe to re-run (uses INSERT IGNORE and natural-key WHERE NOT EXISTS guards).
 --
 -- NOTE ON PASSWORDS:
 --   For local Spring Boot startup, the backend's DataSeeder can also seed the
@@ -81,13 +81,12 @@ INSERT IGNORE INTO tags (name, slug, description) VALUES
 ('jwt', 'jwt', 'JSON Web Token authentication and revocation'),
 ('docker', 'docker', 'Containerization and multi-stage builds');
 
--- 5. Sample Snippets
-INSERT IGNORE INTO snippets (
-    id, title, language, category_id, author_id, description, explanation,
+-- 5. Sample Snippets (natural-key guarded, no hardcoded IDs)
+INSERT INTO snippets (
+    title, language, category_id, author_id, description, explanation,
     code, sample_input, sample_output, views, likes, status
 )
 SELECT
-    1,
     'Debounced React Search Hook',
     'TypeScript',
     (SELECT id FROM categories WHERE slug = 'frontend' LIMIT 1),
@@ -100,14 +99,14 @@ SELECT
     42,
     9,
     'PUBLISHED'
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'developer@codeconnect.com');
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'developer@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM snippets WHERE title = 'Debounced React Search Hook');
 
-INSERT IGNORE INTO snippets (
-    id, title, language, category_id, author_id, description, explanation,
+INSERT INTO snippets (
+    title, language, category_id, author_id, description, explanation,
     code, sample_input, sample_output, views, likes, status
 )
 SELECT
-    2,
     'MySQL Composite Index for Filtered Pagination',
     'SQL',
     (SELECT id FROM categories WHERE slug = 'database' LIMIT 1),
@@ -120,19 +119,25 @@ SELECT
     28,
     6,
     'PUBLISHED'
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com');
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM snippets WHERE title = 'MySQL Composite Index for Filtered Pagination');
 
 INSERT IGNORE INTO snippet_tags (snippet_id, tag_id)
-SELECT 1, id FROM tags WHERE slug IN ('react', 'typescript')
+SELECT s.id, t.id
+FROM snippets s
+JOIN tags t ON t.slug IN ('react', 'typescript')
+WHERE s.title = 'Debounced React Search Hook'
 UNION ALL
-SELECT 2, id FROM tags WHERE slug = 'mysql';
+SELECT s.id, t.id
+FROM snippets s
+JOIN tags t ON t.slug = 'mysql'
+WHERE s.title = 'MySQL Composite Index for Filtered Pagination';
 
 -- 6. Sample Question & Answer
-INSERT IGNORE INTO questions (
-    id, title, description, technology, error_message, author_id, views, likes, status
+INSERT INTO questions (
+    title, description, technology, error_message, author_id, views, likes, status
 )
 SELECT
-    1,
     'How does Flyway handle an already-populated MySQL schema?',
     'If schema.sql was executed manually in MySQL Workbench before starting Spring Boot, will Flyway fail on V1__initial_schema.sql?',
     'Spring Boot / Flyway',
@@ -141,47 +146,98 @@ SELECT
     19,
     4,
     'ANSWERED'
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'developer@codeconnect.com');
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'developer@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM questions WHERE title = 'How does Flyway handle an already-populated MySQL schema?');
 
 INSERT IGNORE INTO question_tags (question_id, tag_id)
-SELECT 1, id FROM tags WHERE slug IN ('spring-boot', 'mysql');
+SELECT q.id, t.id
+FROM questions q
+JOIN tags t ON t.slug IN ('spring-boot', 'mysql')
+WHERE q.title = 'How does Flyway handle an already-populated MySQL schema?';
 
-INSERT IGNORE INTO answers (
-    id, question_id, author_id, content, helpful_votes, is_accepted
+INSERT INTO answers (
+    question_id, author_id, content, helpful_votes, is_accepted
 )
 SELECT
-    1,
-    1,
-    (SELECT id FROM users WHERE email = 'leader@codeconnect.com' LIMIT 1),
+    q.id,
+    u.id,
     'application.yml sets spring.flyway.baseline-on-migrate=true, so Flyway creates flyway_schema_history and baselines at version 1 automatically.',
     5,
     TRUE
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com');
+FROM questions q
+JOIN users u ON u.email = 'leader@codeconnect.com'
+WHERE q.title = 'How does Flyway handle an already-populated MySQL schema?'
+  AND NOT EXISTS (
+      SELECT 1 FROM answers a WHERE a.question_id = q.id AND a.author_id = u.id
+  );
 
 -- 7. Sample Discussion & Reply
-INSERT IGNORE INTO discussions (
-    id, title, channel, author_id, content, views, likes
+INSERT INTO discussions (
+    title, channel, author_id, content, views, likes
 )
 SELECT
-    1,
     'API & Database Integration Checklist',
     'architecture',
     (SELECT id FROM users WHERE email = 'leader@codeconnect.com' LIMIT 1),
     'Sharing the checklist for connecting the React frontend to the Spring Boot + MySQL backend.',
     15,
     3
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com');
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM discussions WHERE title = 'API & Database Integration Checklist');
 
 INSERT IGNORE INTO discussion_tags (discussion_id, tag_id)
-SELECT 1, id FROM tags WHERE slug IN ('spring-boot', 'mysql');
+SELECT d.id, t.id
+FROM discussions d
+JOIN tags t ON t.slug IN ('spring-boot', 'mysql')
+WHERE d.title = 'API & Database Integration Checklist';
 
-INSERT IGNORE INTO discussion_replies (
-    id, discussion_id, author_id, content, likes
+INSERT INTO discussion_replies (
+    discussion_id, author_id, content, likes
 )
 SELECT
-    1,
-    1,
-    (SELECT id FROM users WHERE email = 'admin@codeconnect.com' LIMIT 1),
+    d.id,
+    u.id,
     'Confirmed: ensure JWT_SECRET and DB_PASSWORD are set in local environment variables before starting Maven.',
     2
-WHERE EXISTS (SELECT 1 FROM users WHERE email = 'admin@codeconnect.com');
+FROM discussions d
+JOIN users u ON u.email = 'admin@codeconnect.com'
+WHERE d.title = 'API & Database Integration Checklist'
+  AND NOT EXISTS (
+      SELECT 1 FROM discussion_replies r WHERE r.discussion_id = d.id AND r.author_id = u.id
+  );
+
+-- 8. Sample Knowledge Article
+INSERT INTO knowledge_articles (
+    title, category_id, author_id, summary, content, read_time, views
+)
+SELECT
+    'MySQL 8+ Indexing & Flyway Conventions for CodeConnect',
+    (SELECT id FROM categories WHERE slug = 'database' LIMIT 1),
+    (SELECT id FROM users WHERE email = 'admin@codeconnect.com' LIMIT 1),
+    'Guidelines for utf8mb4_unicode_ci tables, InnoDB foreign keys, and Flyway baseline migrations.',
+    'All CodeConnect tables use InnoDB with utf8mb4_unicode_ci. Schema changes must be versioned in Flyway and validated with Hibernate ddl-auto: validate.',
+    '4 min read',
+    12
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'admin@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM knowledge_articles WHERE title = 'MySQL 8+ Indexing & Flyway Conventions for CodeConnect');
+
+-- 9. Sample Comment & Bookmark (polymorphic target_type + target_id)
+INSERT INTO comments (target_type, target_id, author_id, content)
+SELECT
+    'SNIPPET',
+    s.id,
+    u.id,
+    'Clean hook implementation — works nicely with React 18 strict mode.'
+FROM snippets s
+JOIN users u ON u.email = 'leader@codeconnect.com'
+WHERE s.title = 'Debounced React Search Hook'
+  AND NOT EXISTS (
+      SELECT 1 FROM comments c
+      WHERE c.target_type = 'SNIPPET' AND c.target_id = s.id AND c.author_id = u.id
+  );
+
+INSERT IGNORE INTO bookmarks (user_id, target_type, target_id)
+SELECT u.id, 'SNIPPET', s.id
+FROM users u
+JOIN snippets s ON s.title = 'MySQL Composite Index for Filtered Pagination'
+WHERE u.email = 'developer@codeconnect.com';
