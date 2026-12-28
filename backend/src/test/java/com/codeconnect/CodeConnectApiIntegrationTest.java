@@ -586,6 +586,71 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void adminActivityLog_filtersPaginationSortingAndSecurity() throws Exception {
+        // Non-admin roles cannot access admin activity logs
+        mockMvc.perform(get("/api/admin/activity").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/activity").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isForbidden());
+
+        // Create a snippet as developer so SNIPPET_CREATED activity exists
+        mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Activity Log Test Snippet",
+                    "language", "Java",
+                    "category", "Backend",
+                    "description", "Testing admin activity filtering",
+                    "code", "class ActivityTest {}",
+                    "status", "PUBLISHED"
+                ))))
+            .andExpect(status().isCreated());
+
+        // Admin access returns paged activity logs
+        mockMvc.perform(get("/api/admin/activity?page=0&size=5&sortBy=createdAt&sortDir=desc")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isArray())
+            .andExpect(jsonPath("$.totalElements").isNumber());
+
+        // Filter by action
+        mockMvc.perform(get("/api/admin/activity?action=SNIPPET_CREATED")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].action").value("SNIPPET_CREATED"));
+
+        // Filter by targetType
+        mockMvc.perform(get("/api/admin/activity?targetType=USER&sortBy=action&sortDir=asc")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].targetType").value("USER"));
+
+        // Combined filters with date range
+        long devId = userRepository.findByEmailIgnoreCase("developer@codeconnect.com").orElseThrow().getId();
+        mockMvc.perform(get("/api/admin/activity?userId=" + devId + "&action=LOGIN&targetType=USER&startDate=2020-01-01T00:00:00Z&endDate=2099-12-31T23:59:59Z")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].userId").value(devId));
+
+        // Invalid date range returns 400
+        mockMvc.perform(get("/api/admin/activity?startDate=2026-12-28T00:00:00Z&endDate=2026-12-01T00:00:00Z")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isBadRequest());
+
+        // Invalid sort field and pagination return 400
+        mockMvc.perform(get("/api/admin/activity?sortBy=invalidField")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/activity?page=-1")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/activity?size=101")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
