@@ -1,6 +1,7 @@
 package com.codeconnect.service;
 
 import com.codeconnect.dto.SnippetDtos;
+import com.codeconnect.entity.Answer;
 import com.codeconnect.entity.Comment;
 import com.codeconnect.entity.Question;
 import com.codeconnect.entity.Snippet;
@@ -11,6 +12,7 @@ import com.codeconnect.enums.UserRole;
 import com.codeconnect.exception.ForbiddenException;
 import com.codeconnect.exception.ResourceNotFoundException;
 import com.codeconnect.mapper.DtoMapper;
+import com.codeconnect.repository.AnswerRepository;
 import com.codeconnect.repository.CommentRepository;
 import com.codeconnect.repository.QuestionRepository;
 import com.codeconnect.repository.SnippetRepository;
@@ -24,6 +26,7 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final SnippetRepository snippetRepository;
     private final QuestionRepository questionRepository;
+    private final AnswerRepository answerRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
 
@@ -31,12 +34,14 @@ public class CommentService {
         CommentRepository commentRepository,
         SnippetRepository snippetRepository,
         QuestionRepository questionRepository,
+        AnswerRepository answerRepository,
         UserRepository userRepository,
         NotificationService notificationService
     ) {
         this.commentRepository = commentRepository;
         this.snippetRepository = snippetRepository;
         this.questionRepository = questionRepository;
+        this.answerRepository = answerRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
     }
@@ -87,6 +92,31 @@ public class CommentService {
             "New comment on your question",
             author.getName() + " commented on \"" + q.getTitle() + "\".",
             "/questions/" + questionId
+        );
+        return DtoMapper.toCommentResponse(saved);
+    }
+
+    @Transactional
+    public SnippetDtos.CommentResponse addAnswerComment(Long answerId, String content, Long authorId) {
+        Answer a = answerRepository.findById(answerId)
+            .orElseThrow(() -> new ResourceNotFoundException("Answer not found: " + answerId));
+        User author = userRepository.findById(authorId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found: " + authorId));
+
+        Comment c = new Comment();
+        c.setTargetType(ContentType.ANSWER);
+        c.setTargetId(answerId);
+        c.setAuthor(author);
+        c.setContent(content.trim());
+        Comment saved = commentRepository.save(c);
+
+        notificationService.create(
+            a.getAuthor(),
+            author,
+            NotificationType.COMMENT,
+            "New comment on your answer",
+            author.getName() + " commented on your answer to \"" + a.getQuestion().getTitle() + "\".",
+            "/questions/" + a.getQuestion().getId()
         );
         return DtoMapper.toCommentResponse(saved);
     }
