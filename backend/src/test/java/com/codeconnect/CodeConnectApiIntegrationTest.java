@@ -447,6 +447,71 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void questionTagAndErrorMessageFilter_andDeleteLastAnswerRevertsStatus() throws Exception {
+        MvcResult qRes = mockMvc.perform(post("/api/questions")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Filter test question",
+                    "description", "Testing tag and error search.",
+                    "technology", "Java",
+                    "errorMessage", "SQLTransientConnectionException: UniqueTimeoutToken99",
+                    "tags", Set.of("unique-tag-filter-99")
+                ))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("OPEN"))
+            .andReturn();
+        long questionId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Filter by tag
+        mockMvc.perform(get("/api/questions?tag=unique-tag-filter-99")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + questionId + ")]").isNotEmpty());
+
+        // Search by errorMessage keyword
+        mockMvc.perform(get("/api/questions?q=UniqueTimeoutToken99")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + questionId + ")]").isNotEmpty());
+
+        // Non-matching tag returns empty
+        mockMvc.perform(get("/api/questions?tag=does-not-exist-tag")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isEmpty());
+
+        // Add answer -> status becomes ANSWERED
+        MvcResult aRes = mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Temporary answer"))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long answerId = objectMapper.readTree(aRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(get("/api/questions/" + questionId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ANSWERED"));
+
+        // Delete the only answer -> status reverts to OPEN
+        mockMvc.perform(delete("/api/answers/" + answerId)
+                .header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/questions/" + questionId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("OPEN"));
+
+        // Cleanup
+        mockMvc.perform(delete("/api/questions/" + questionId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
