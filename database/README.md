@@ -7,8 +7,16 @@ This directory contains standalone MySQL 8+ SQL scripts matching the Spring Boot
 | File | Purpose |
 |---|---|
 | `schema.sql` | Idempotently creates the `codeconnect` database (`utf8mb4_unicode_ci`) and all 19 `InnoDB` tables, foreign keys, unique constraints, and indexes. |
-| `seed.sql` | Idempotently inserts default snippet categories, sample tags, demo users (with placeholder BCrypt hashes), and sample content using natural-key lookups. |
-| `queries.sql` | Verification, schema integrity, moderation, and analytical queries mirroring the backend's repositories and dashboard services. |
+| `indexes.sql` | Idempotently adds composite performance indexes for high-traffic filtering, sorting, and dashboard queries. |
+| `seed.sql` | Idempotently inserts default snippet categories, tags, demo users (with placeholder BCrypt hashes), and sample content using natural-key lookups. |
+| `queries.sql` | Core verification, schema integrity, moderation, and operational queries mirroring the backend's repositories. |
+| `analytics_queries.sql` | Admin & Team Leader dashboard KPIs, category stats, top contributors, and 30-day activity trends. |
+| `reporting_queries.sql` | Moderation report aging, flagged content audit, tag usage, and bookmark reports. |
+| `integrity_checks.sql` | Engine/collation, enum, polymorphic orphan, and state-consistency validation queries. |
+| `test_database.sql` | Automated MySQL 8+ test script verifying 19 tables, 19 PKs, 24 FKs, and transactional defaults. |
+| `RELATIONSHIPS.md` | Full foreign-key matrix (`ON DELETE` rules), deletion semantics, and polymorphic association reference. |
+| `BACKUP_AND_RESTORE.md` | `mysqldump` backup and PowerShell / MySQL Workbench restore workflows. |
+| `TROUBLESHOOTING.md` | Common MySQL 8+, Flyway, Hibernate `validate`, and `DataSeeder` fixes. |
 
 ## Schema Overview (19 Tables)
 
