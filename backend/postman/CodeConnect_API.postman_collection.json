@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "CodeConnect Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"developer@codeconnect.com\",\n  \"password\": \"YOUR_DEV_PASSWORD\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Current User",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Snippets",
+      "item": [
+        {
+          "name": "List Snippets",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/snippets?page=0&size=20" }
+        },
+        {
+          "name": "Create Snippet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Retry Utility\",\n  \"language\": \"Java\",\n  \"category\": \"Backend\",\n  \"description\": \"Exponential backoff helper\",\n  \"code\": \"public class RetryHelper {}\",\n  \"tags\": [\"java\", \"retry\"],\n  \"status\": \"PUBLISHED\"\n}"
+            },
+            "url": "{{baseUrl}}/api/snippets"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Questions & Answers",
+      "item": [
+        { "name": "List Questions", "request": { "method": "GET", "url": "{{baseUrl}}/api/questions" } },
+        {
+          "name": "Ask Question",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"HikariCP pool exhaustion\",\n  \"description\": \"Seeing timeouts during batch sync.\",\n  \"technology\": \"Java\",\n  \"tags\": [\"java\", \"hikaricp\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/questions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Admin Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/dashboard" } },
+        { "name": "Admin Analytics", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/analytics" } },
+        { "name": "Admin Reports", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/reports" } },
+        { "name": "Platform Activity", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/activity?limit=20" } }
+      ]
+    },
+    {
+      "name": "Team Leader",
+      "item": [
+        { "name": "Leader Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/leader/dashboard" } },
+        { "name": "Team Members", "request": { "method": "GET", "url": "{{baseUrl}}/api/leader/team-members" } },
+        { "name": "Team Contributions", "request": { "method": "GET", "url": "{{baseUrl}}/api/leader/contributions" } },
+        { "name": "Leader Analytics", "request": { "method": "GET", "url": "{{baseUrl}}/api/leader/analytics" } },
+        { "name": "Review Queue", "request": { "method": "GET", "url": "{{baseUrl}}/api/leader/review-queue" } }
+      ]
+    }
+  ]
+}
