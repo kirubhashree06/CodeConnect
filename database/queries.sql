@@ -1,6 +1,12 @@
 -- ============================================================================
 -- CodeConnect Verification & Operational Queries (MySQL 8+)
 -- Mirrors the backend JPA repository, moderation, and dashboard queries.
+--
+-- Related specialized scripts:
+--   - integrity_checks.sql  : Enum, orphan, and state consistency checks
+--   - analytics_queries.sql : Admin & Team Leader dashboard KPIs
+--   - reporting_queries.sql : Moderation, tag usage, and audit reports
+--   - test_database.sql     : Automated schema & constraint test suite
 -- ============================================================================
 
 USE codeconnect;
