@@ -36,6 +36,7 @@ public class QuestionController {
     public ResponseEntity<Page<QuestionDtos.QuestionResponse>> listQuestions(
         @RequestParam(required = false) String q,
         @RequestParam(required = false) String technology,
+        @RequestParam(required = false) String tag,
         @RequestParam(required = false) QuestionStatus status,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size,
@@ -43,7 +44,7 @@ public class QuestionController {
         @RequestParam(defaultValue = "desc") String sortDir
     ) {
         Pageable pageable = PaginationUtils.buildPageRequest(page, size, sortBy, sortDir, ALLOWED_SORT_FIELDS);
-        return ResponseEntity.ok(questionService.listQuestions(q, technology, status, pageable));
+        return ResponseEntity.ok(questionService.listQuestions(q, technology, tag, status, pageable));
     }
 
     @GetMapping("/questions/{id}")

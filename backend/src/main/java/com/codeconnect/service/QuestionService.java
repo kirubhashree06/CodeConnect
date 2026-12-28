@@ -17,6 +17,7 @@ import com.codeconnect.repository.AnswerRepository;
 import com.codeconnect.repository.CommentRepository;
 import com.codeconnect.repository.QuestionRepository;
 import com.codeconnect.repository.UserRepository;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +60,7 @@ public class QuestionService {
     public Page<QuestionDtos.QuestionResponse> listQuestions(
         String query,
         String technology,
+        String tag,
         QuestionStatus status,
         Pageable pageable
     ) {
@@ -68,11 +70,17 @@ public class QuestionService {
                 String pattern = "%" + query.trim().toLowerCase() + "%";
                 predicates.add(cb.or(
                     cb.like(cb.lower(root.get("title")), pattern),
-                    cb.like(cb.lower(root.get("description")), pattern)
+                    cb.like(cb.lower(root.get("description")), pattern),
+                    cb.like(cb.lower(root.get("errorMessage")), pattern)
                 ));
             }
             if (technology != null && !technology.isBlank()) {
                 predicates.add(cb.equal(cb.lower(root.get("technology")), technology.trim().toLowerCase()));
+            }
+            if (tag != null && !tag.isBlank()) {
+                Join<Object, Object> tagJoin = root.join("tags");
+                predicates.add(cb.equal(cb.lower(tagJoin.get("name")), tag.trim().toLowerCase()));
+                cq.distinct(true);
             }
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
@@ -196,8 +204,13 @@ public class QuestionService {
     public void deleteAnswer(Long answerId, Long currentUserId, UserRole currentRole) {
         Answer a = findAnswerEntity(answerId);
         enforceOwnerOrAdmin(a.getAuthor().getId(), currentUserId, currentRole);
+        Question q = a.getQuestion();
         commentRepository.deleteByTargetTypeAndTargetId(ContentType.ANSWER, answerId);
         answerRepository.delete(a);
+        if (q != null && q.getStatus() == QuestionStatus.ANSWERED && answerRepository.countByQuestionId(q.getId()) == 0) {
+            q.setStatus(QuestionStatus.OPEN);
+            questionRepository.save(q);
+        }
     }
 
     @Transactional
