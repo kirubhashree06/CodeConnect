@@ -669,6 +669,79 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void articlesAndExplore_searchAcrossModulesAndValidateParams() throws Exception {
+        // Articles list & invalid sort
+        mockMvc.perform(get("/api/articles?page=0&size=10&sortBy=views&sortDir=desc")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isArray());
+
+        mockMvc.perform(get("/api/articles?sortBy=invalidField")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/articles/999999")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNotFound());
+
+        // Create content matching unique keyword
+        String keyword = "ExploreToken77";
+        mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Snippet " + keyword,
+                    "language", "Java",
+                    "category", "Backend",
+                    "description", "Searchable snippet",
+                    "code", "class S {}",
+                    "status", "PUBLISHED"
+                ))))
+            .andExpect(status().isCreated());
+
+        // Private draft from another user must NOT appear in /api/explore
+        mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + otherDevToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Secret Draft " + keyword,
+                    "language", "Java",
+                    "category", "Backend",
+                    "description", "Hidden draft",
+                    "code", "class D {}",
+                    "status", "DRAFT"
+                ))))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/discussions")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Discussion " + keyword,
+                    "channel", "Architecture",
+                    "content", "Searchable discussion body"
+                ))))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/explore?q=" + keyword + "&limit=10")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.query").value(keyword))
+            .andExpect(jsonPath("$.snippets.length()").value(1))
+            .andExpect(jsonPath("$.snippets[0].title").value("Snippet " + keyword))
+            .andExpect(jsonPath("$.discussions.length()").value(1))
+            .andExpect(jsonPath("$.articles").isArray());
+
+        // Invalid limit returns 400
+        mockMvc.perform(get("/api/explore?q=test&limit=0")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/explore?q=test&limit=26")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
