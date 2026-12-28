@@ -651,6 +651,24 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void leaderTeamQueries_returnContributionsAndScopedReviewQueue() throws Exception {
+        mockMvc.perform(get("/api/leader/contributions")
+                .header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
+
+        mockMvc.perform(get("/api/leader/review-queue")
+                .header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
+
+        mockMvc.perform(get("/api/leader/analytics")
+                .header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.team").value("Frontend Architecture"));
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
