@@ -20,4 +20,7 @@ public interface SnippetRepository extends JpaRepository<Snippet, Long>, JpaSpec
 
     @Query("SELECT s.language, COUNT(s) FROM Snippet s WHERE LOWER(s.author.team) = LOWER(:team) GROUP BY s.language ORDER BY COUNT(s) DESC")
     List<Object[]> countByLanguageForTeam(@Param("team") String team);
+
+    @Query("SELECT s.author.id, COUNT(s) FROM Snippet s WHERE LOWER(s.author.team) = LOWER(:team) GROUP BY s.author.id")
+    List<Object[]> countGroupedByAuthorForTeam(@Param("team") String team);
 }

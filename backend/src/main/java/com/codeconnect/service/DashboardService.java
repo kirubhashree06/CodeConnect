@@ -17,6 +17,7 @@ import jakarta.persistence.criteria.Predicate;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -144,9 +145,7 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public CollaborationDtos.LeaderDashboardResponse getLeaderDashboard(Long leaderId) {
         String team = getTeamName(leaderId);
-        long pendingReports = reportRepository.findByStatusOrderByCreatedAtDesc(ReportStatus.PENDING).stream()
-            .filter(r -> r.getReporter().getTeam().equalsIgnoreCase(team))
-            .count();
+        long pendingReports = reportRepository.countByStatusAndReporterTeamIgnoreCase(ReportStatus.PENDING, team);
         return new CollaborationDtos.LeaderDashboardResponse(
             team,
             userRepository.countByTeamIgnoreCase(team),
@@ -171,17 +170,31 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public List<CollaborationDtos.MemberContributionResponse> getTeamContributions(Long leaderId) {
         String team = getTeamName(leaderId);
+        Map<Long, Long> snippetCounts = toCountMap(snippetRepository.countGroupedByAuthorForTeam(team));
+        Map<Long, Long> questionCounts = toCountMap(questionRepository.countGroupedByAuthorForTeam(team));
+        Map<Long, Long> answerCounts = toCountMap(answerRepository.countGroupedByAuthorForTeam(team));
         return userRepository.findByTeamIgnoreCaseOrderByNameAsc(team).stream()
             .map(u -> {
-                long sn = snippetRepository.countByAuthorId(u.getId());
-                long q = questionRepository.countByAuthorId(u.getId());
-                long a = answerRepository.countByAuthorId(u.getId());
+                long sn = snippetCounts.getOrDefault(u.getId(), 0L);
+                long q = questionCounts.getOrDefault(u.getId(), 0L);
+                long a = answerCounts.getOrDefault(u.getId(), 0L);
                 return new CollaborationDtos.MemberContributionResponse(
                     u.getId(), u.getName(), u.getDesignation(), sn, q, a, sn + q + a
                 );
             })
             .sorted(Comparator.comparingLong(CollaborationDtos.MemberContributionResponse::totalContributions).reversed())
             .toList();
+    }
+
+    private Map<Long, Long> toCountMap(List<Object[]> rows) {
+        Map<Long, Long> map = new HashMap<>();
+        if (rows == null) return map;
+        for (Object[] row : rows) {
+            if (row[0] instanceof Number id && row[1] instanceof Number cnt) {
+                map.put(id.longValue(), cnt.longValue());
+            }
+        }
+        return map;
     }
 
     @Transactional(readOnly = true)
@@ -201,8 +214,7 @@ public class DashboardService {
     @Transactional(readOnly = true)
     public List<CollaborationDtos.ReportResponse> getLeaderReviewQueue(Long leaderId) {
         String team = getTeamName(leaderId);
-        return reportRepository.findAllByOrderByCreatedAtDesc().stream()
-            .filter(r -> r.getReporter().getTeam().equalsIgnoreCase(team))
+        return reportRepository.findByReporterTeamIgnoreCaseOrderByCreatedAtDesc(team).stream()
             .map(DtoMapper::toReportResponse)
             .toList();
     }
