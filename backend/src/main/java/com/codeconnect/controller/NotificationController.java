@@ -19,8 +19,15 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CollaborationDtos.NotificationResponse>> getMyNotifications() {
-        return ResponseEntity.ok(notificationService.getMyNotifications(SecurityUtils.getCurrentUserId()));
+    public ResponseEntity<List<CollaborationDtos.NotificationResponse>> getMyNotifications(
+        @RequestParam(defaultValue = "false") boolean unreadOnly
+    ) {
+        return ResponseEntity.ok(notificationService.getMyNotifications(SecurityUtils.getCurrentUserId(), unreadOnly));
+    }
+
+    @GetMapping("/unread-count")
+    public ResponseEntity<Map<String, Long>> getUnreadCount() {
+        return ResponseEntity.ok(Map.of("unreadCount", notificationService.getUnreadCount(SecurityUtils.getCurrentUserId())));
     }
 
     @PatchMapping("/{id}/read")
