@@ -1,0 +1,256 @@
+package com.codeconnect;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.codeconnect.entity.Category;
+import com.codeconnect.entity.User;
+import com.codeconnect.enums.CategoryType;
+import com.codeconnect.enums.UserRole;
+import com.codeconnect.enums.UserStatus;
+import com.codeconnect.repository.CategoryRepository;
+import com.codeconnect.repository.UserRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CodeConnectApiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private CategoryRepository categoryRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private String adminToken;
+    private String leaderToken;
+    private String devToken;
+    private String otherDevToken;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        ensureUser("CC-1002", "Kirubhashree S", "admin@codeconnect.com", "AdminTest@123", UserRole.ADMIN, "Platform Governance");
+        ensureUser("CC-1008", "Saajid V", "leader@codeconnect.com", "LeaderTest@123", UserRole.TEAM_LEADER, "Frontend Architecture");
+        ensureUser("CC-1042", "Kavitha S", "developer@codeconnect.com", "DevTest@123", UserRole.DEVELOPER, "Frontend Architecture");
+        ensureUser("CC-1099", "Other Dev", "other@codeconnect.com", "OtherTest@123", UserRole.DEVELOPER, "Payments");
+
+        if (!categoryRepository.existsByNameIgnoreCase("Backend")) {
+            Category c = new Category();
+            c.setName("Backend");
+            c.setSlug("backend");
+            c.setDescription("Backend snippets");
+            c.setType(CategoryType.SNIPPET);
+            c.setColorHex("#3B82F6");
+            categoryRepository.save(c);
+        }
+
+        adminToken = loginAndGetToken("admin@codeconnect.com", "AdminTest@123");
+        leaderToken = loginAndGetToken("leader@codeconnect.com", "LeaderTest@123");
+        devToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
+        otherDevToken = loginAndGetToken("other@codeconnect.com", "OtherTest@123");
+    }
+
+    private void ensureUser(String empId, String name, String email, String pass, UserRole role, String team) {
+        if (userRepository.existsByEmailIgnoreCase(email)) return;
+        User u = new User();
+        u.setEmployeeId(empId);
+        u.setName(name);
+        u.setEmail(email);
+        u.setPasswordHash(passwordEncoder.encode(pass));
+        u.setRole(role);
+        u.setDepartment("Engineering");
+        u.setTeam(team);
+        u.setDesignation(role.name());
+        u.setJoinedDate(LocalDate.of(2024, 1, 1));
+        u.setStatus(UserStatus.ACTIVE);
+        u.setSkills(Set.of("Java", "Spring Boot"));
+        userRepository.save(u);
+    }
+
+    private String loginAndGetToken(String email, String password) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("email", email, "password", password))))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
+        return json.get("accessToken").asText();
+    }
+
+    @Test
+    void unauthenticatedAccess_returns401() throws Exception {
+        mockMvc.perform(get("/api/snippets"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rbac_enforcedServerSide() throws Exception {
+        // Developer cannot access Admin or Leader endpoints
+        mockMvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/leader/dashboard").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isForbidden());
+
+        // Team Leader cannot access Admin endpoints
+        mockMvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isForbidden());
+
+        // Team Leader CAN access Leader dashboard (team-scoped)
+        mockMvc.perform(get("/api/leader/dashboard").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.team").value("Frontend Architecture"));
+
+        // Admin CAN access Admin dashboard and analytics
+        mockMvc.perform(get("/api/admin/dashboard").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalUsers").isNumber());
+        mockMvc.perform(get("/api/admin/analytics").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void snippetLifecycle_ownershipAndComments() throws Exception {
+        String createPayload = objectMapper.writeValueAsString(Map.of(
+            "title", "Spring Retry Helper",
+            "language", "Java",
+            "category", "Backend",
+            "description", "Safe exponential retry",
+            "code", "public class Retry {}",
+            "tags", Set.of("java", "retry"),
+            "status", "PUBLISHED"
+        ));
+
+        MvcResult created = mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createPayload))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.title").value("Spring Retry Helper"))
+            .andReturn();
+        long snippetId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+        // Other developer cannot update or delete
+        mockMvc.perform(put("/api/snippets/" + snippetId)
+                .header("Authorization", "Bearer " + otherDevToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createPayload))
+            .andExpect(status().isForbidden());
+
+        // Comment on snippet
+        mockMvc.perform(post("/api/snippets/" + snippetId + "/comments")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Great snippet!"))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.content").value("Great snippet!"));
+
+        // Owner can delete
+        mockMvc.perform(delete("/api/snippets/" + snippetId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void questionAnswerAcceptAndBookmarkFlow() throws Exception {
+        MvcResult qRes = mockMvc.perform(post("/api/questions")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "How to configure HikariCP pool size?",
+                    "description", "Seeing timeouts under burst traffic.",
+                    "technology", "Java",
+                    "tags", Set.of("java", "hikaricp")
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long questionId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Leader posts answer
+        MvcResult aRes = mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "content", "Avoid remote calls inside @Transactional blocks."
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long answerId = objectMapper.readTree(aRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Question author accepts answer
+        mockMvc.perform(patch("/api/questions/" + questionId + "/answers/" + answerId + "/accept")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.isAccepted").value(true));
+
+        // Bookmark the question
+        MvcResult bRes = mockMvc.perform(post("/api/bookmarks")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "targetType", "QUESTION",
+                    "targetId", questionId
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long bookmarkId = objectMapper.readTree(bRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Remove bookmark
+        mockMvc.perform(delete("/api/bookmarks/" + bookmarkId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+
+        // Report question & Admin resolves it
+        MvcResult rRes = mockMvc.perform(post("/api/reports")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "contentType", "QUESTION",
+                    "contentId", questionId,
+                    "contentTitle", "How to configure HikariCP pool size?",
+                    "reason", "Needs clarification on replica count"
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long reportId = objectMapper.readTree(rRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/api/admin/reports/" + reportId)
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "status", "RESOLVED",
+                    "notes", "Reviewed and confirmed safe."
+                ))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("RESOLVED"));
+    }
+
+    @Test
+    void logoutRevokesToken() throws Exception {
+        String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + freshToken))
+            .andExpect(status().isUnauthorized());
+    }
+}
