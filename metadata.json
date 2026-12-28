@@ -1,0 +1,6 @@
+{
+  "name": "CodeConnect",
+  "description": "Internal developer knowledge sharing and collaboration platform for engineering teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
