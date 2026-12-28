@@ -2,20 +2,28 @@ package com.codeconnect.service;
 
 import com.codeconnect.dto.AuthDtos;
 import com.codeconnect.dto.CollaborationDtos;
+import com.codeconnect.entity.ActivityLog;
 import com.codeconnect.entity.User;
 import com.codeconnect.enums.QuestionStatus;
 import com.codeconnect.enums.ReportStatus;
 import com.codeconnect.enums.SnippetStatus;
 import com.codeconnect.enums.UserRole;
 import com.codeconnect.enums.UserStatus;
+import com.codeconnect.exception.BadRequestException;
 import com.codeconnect.exception.ResourceNotFoundException;
 import com.codeconnect.mapper.DtoMapper;
 import com.codeconnect.repository.*;
+import jakarta.persistence.criteria.Predicate;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -97,6 +105,40 @@ public class DashboardService {
         return activityLogRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, Math.min(limit, 100))).stream()
             .map(DtoMapper::toActivityLogResponse)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CollaborationDtos.ActivityLogResponse> searchPlatformActivity(
+        Long userId,
+        String action,
+        String targetType,
+        Instant startDate,
+        Instant endDate,
+        Pageable pageable
+    ) {
+        if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            throw new BadRequestException("startDate must not be after endDate.");
+        }
+        Specification<ActivityLog> spec = (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (userId != null) {
+                predicates.add(cb.equal(root.get("user").get("id"), userId));
+            }
+            if (action != null && !action.isBlank()) {
+                predicates.add(cb.equal(cb.upper(root.get("action")), action.trim().toUpperCase()));
+            }
+            if (targetType != null && !targetType.isBlank()) {
+                predicates.add(cb.equal(cb.upper(root.get("targetType")), targetType.trim().toUpperCase()));
+            }
+            if (startDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startDate));
+            }
+            if (endDate != null) {
+                predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endDate));
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+        return activityLogRepository.findAll(spec, pageable).map(DtoMapper::toActivityLogResponse);
     }
 
     @Transactional(readOnly = true)
