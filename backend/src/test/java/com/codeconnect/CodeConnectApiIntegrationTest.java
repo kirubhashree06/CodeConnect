@@ -742,6 +742,80 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void reactions_toggleLikesAndPreventDuplicateHelpfulVotes() throws Exception {
+        // Snippet like toggle
+        MvcResult sRes = mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Likeable Snippet", "language", "Java", "category", "Backend",
+                    "description", "Testing likes", "code", "class L {}", "status", "PUBLISHED"
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long snippetId = objectMapper.readTree(sRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/api/snippets/" + snippetId + "/like").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true))
+            .andExpect(jsonPath("$.count").value(1));
+        mockMvc.perform(patch("/api/snippets/" + snippetId + "/like").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(false))
+            .andExpect(jsonPath("$.count").value(0));
+
+        // Question like & answer helpful vote toggle (no duplicate spam)
+        MvcResult qRes = mockMvc.perform(post("/api/questions")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Likeable Question", "description", "Testing likes & helpful votes.",
+                    "technology", "Java", "tags", Set.of("reaction-test")
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long questionId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/api/questions/" + questionId + "/like").header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true))
+            .andExpect(jsonPath("$.count").value(1));
+
+        MvcResult aRes = mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Helpful answer."))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long answerId = objectMapper.readTree(aRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/api/answers/" + answerId + "/helpful").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true))
+            .andExpect(jsonPath("$.count").value(1));
+        mockMvc.perform(patch("/api/answers/" + answerId + "/helpful").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(false))
+            .andExpect(jsonPath("$.count").value(0));
+
+        // Discussion like toggle
+        MvcResult dRes = mockMvc.perform(post("/api/discussions")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Likeable Discussion", "channel", "Architecture", "content", "Testing likes"
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long discussionId = objectMapper.readTree(dRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(patch("/api/discussions/" + discussionId + "/like").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true))
+            .andExpect(jsonPath("$.count").value(1));
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))

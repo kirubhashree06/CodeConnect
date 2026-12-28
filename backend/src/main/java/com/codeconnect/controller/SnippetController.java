@@ -4,6 +4,7 @@ import com.codeconnect.dto.SnippetDtos;
 import com.codeconnect.enums.SnippetStatus;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.CommentService;
+import com.codeconnect.service.ReactionService;
 import com.codeconnect.service.SnippetService;
 import com.codeconnect.util.PaginationUtils;
 import jakarta.validation.Valid;
@@ -24,10 +25,16 @@ public class SnippetController {
 
     private final SnippetService snippetService;
     private final CommentService commentService;
+    private final ReactionService reactionService;
 
-    public SnippetController(SnippetService snippetService, CommentService commentService) {
+    public SnippetController(
+        SnippetService snippetService,
+        CommentService commentService,
+        ReactionService reactionService
+    ) {
         this.snippetService = snippetService;
         this.commentService = commentService;
+        this.reactionService = reactionService;
     }
 
     @GetMapping
@@ -102,5 +109,10 @@ public class SnippetController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(commentService.addSnippetComment(id, request.content(), SecurityUtils.getCurrentUserId()));
+    }
+
+    @PatchMapping("/{id}/like")
+    public ResponseEntity<ReactionService.ReactionToggleResponse> toggleLike(@PathVariable Long id) {
+        return ResponseEntity.ok(reactionService.toggleSnippetLike(id, SecurityUtils.getCurrentUserId()));
     }
 }
