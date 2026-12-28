@@ -512,6 +512,80 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void answerComments_createValidateFetchAndEnforceOwnership() throws Exception {
+        MvcResult qRes = mockMvc.perform(post("/api/questions")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Answer comment test question",
+                    "description", "Testing comments on answers.",
+                    "technology", "Java",
+                    "tags", Set.of("answer-comment-test")
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long questionId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult aRes = mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Here is the solution."))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long answerId = objectMapper.readTree(aRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Blank comment rejected with 400
+        mockMvc.perform(post("/api/answers/" + answerId + "/comments")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "   "))))
+            .andExpect(status().isBadRequest());
+
+        // Non-existent answer returns 404
+        mockMvc.perform(post("/api/answers/999999/comments")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Valid comment"))))
+            .andExpect(status().isNotFound());
+
+        // Valid answer comment created
+        MvcResult cRes = mockMvc.perform(post("/api/answers/" + answerId + "/comments")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Thanks, this fixed it!"))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.targetType").value("ANSWER"))
+            .andExpect(jsonPath("$.targetId").value(answerId))
+            .andExpect(jsonPath("$.content").value("Thanks, this fixed it!"))
+            .andReturn();
+        long commentId = objectMapper.readTree(cRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Comment appears inside GET /api/questions/{id}/answers
+        mockMvc.perform(get("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].comments[?(@.id == " + commentId + ")]").isNotEmpty());
+
+        // Another user cannot delete developer's comment
+        mockMvc.perform(delete("/api/comments/" + commentId)
+                .header("Authorization", "Bearer " + otherDevToken))
+            .andExpect(status().isForbidden());
+
+        // Owner can delete comment
+        mockMvc.perform(delete("/api/comments/" + commentId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+
+        // Existing question comment flow remains functional
+        mockMvc.perform(post("/api/questions/" + questionId + "/comments")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Question-level clarification"))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.targetType").value("QUESTION"));
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
