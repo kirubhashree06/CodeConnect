@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class JwtService {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(expirationMs);
         return Jwts.builder()
+            .id(UUID.randomUUID().toString())
             .subject(user.getEmail())
             .claim("uid", user.getId())
             .claim("role", user.getRole().name())
