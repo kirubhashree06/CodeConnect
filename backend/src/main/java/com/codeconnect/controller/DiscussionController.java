@@ -3,6 +3,7 @@ package com.codeconnect.controller;
 import com.codeconnect.dto.CollaborationDtos;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.DiscussionService;
+import com.codeconnect.service.ReactionService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -17,9 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class DiscussionController {
 
     private final DiscussionService discussionService;
+    private final ReactionService reactionService;
 
-    public DiscussionController(DiscussionService discussionService) {
+    public DiscussionController(DiscussionService discussionService, ReactionService reactionService) {
         this.discussionService = discussionService;
+        this.reactionService = reactionService;
     }
 
     @GetMapping
@@ -74,5 +77,10 @@ public class DiscussionController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(discussionService.addReply(id, request.content(), SecurityUtils.getCurrentUserId()));
+    }
+
+    @PatchMapping("/{id}/like")
+    public ResponseEntity<ReactionService.ReactionToggleResponse> toggleLike(@PathVariable Long id) {
+        return ResponseEntity.ok(reactionService.toggleDiscussionLike(id, SecurityUtils.getCurrentUserId()));
     }
 }

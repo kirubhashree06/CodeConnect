@@ -6,6 +6,7 @@ import com.codeconnect.enums.QuestionStatus;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.CommentService;
 import com.codeconnect.service.QuestionService;
+import com.codeconnect.service.ReactionService;
 import com.codeconnect.util.PaginationUtils;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -26,10 +27,16 @@ public class QuestionController {
 
     private final QuestionService questionService;
     private final CommentService commentService;
+    private final ReactionService reactionService;
 
-    public QuestionController(QuestionService questionService, CommentService commentService) {
+    public QuestionController(
+        QuestionService questionService,
+        CommentService commentService,
+        ReactionService reactionService
+    ) {
         this.questionService = questionService;
         this.commentService = commentService;
+        this.reactionService = reactionService;
     }
 
     @GetMapping("/questions")
@@ -114,9 +121,14 @@ public class QuestionController {
         ));
     }
 
+    @PatchMapping("/questions/{id}/like")
+    public ResponseEntity<ReactionService.ReactionToggleResponse> toggleQuestionLike(@PathVariable Long id) {
+        return ResponseEntity.ok(reactionService.toggleQuestionLike(id, SecurityUtils.getCurrentUserId()));
+    }
+
     @PatchMapping("/answers/{id}/helpful")
-    public ResponseEntity<QuestionDtos.AnswerResponse> upvoteHelpful(@PathVariable Long id) {
-        return ResponseEntity.ok(questionService.upvoteHelpful(id));
+    public ResponseEntity<ReactionService.ReactionToggleResponse> upvoteHelpful(@PathVariable Long id) {
+        return ResponseEntity.ok(reactionService.toggleAnswerHelpful(id, SecurityUtils.getCurrentUserId()));
     }
 
     @PostMapping("/questions/{id}/comments")
