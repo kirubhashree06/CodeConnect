@@ -10,7 +10,7 @@ CREATE DATABASE IF NOT EXISTS codeconnect
 USE codeconnect;
 
 -- 1. Users
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     employee_id VARCHAR(32) NOT NULL UNIQUE,
     name VARCHAR(120) NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. User Skills (ElementCollection for User.skills)
-CREATE TABLE user_skills (
+CREATE TABLE IF NOT EXISTS user_skills (
     user_id BIGINT NOT NULL,
     skill VARCHAR(80) NOT NULL,
     PRIMARY KEY (user_id, skill),
@@ -48,7 +48,7 @@ CREATE TABLE user_skills (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Categories
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS categories (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
     slug VARCHAR(120) NOT NULL UNIQUE,
@@ -61,7 +61,7 @@ CREATE TABLE categories (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Tags
-CREATE TABLE tags (
+CREATE TABLE IF NOT EXISTS tags (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(80) NOT NULL UNIQUE,
     slug VARCHAR(100) NOT NULL UNIQUE,
@@ -70,7 +70,7 @@ CREATE TABLE tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Snippets
-CREATE TABLE snippets (
+CREATE TABLE IF NOT EXISTS snippets (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(200) NOT NULL,
     language VARCHAR(60) NOT NULL,
@@ -96,7 +96,7 @@ CREATE TABLE snippets (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Snippet Tags (Many-to-Many)
-CREATE TABLE snippet_tags (
+CREATE TABLE IF NOT EXISTS snippet_tags (
     snippet_id BIGINT NOT NULL,
     tag_id BIGINT NOT NULL,
     PRIMARY KEY (snippet_id, tag_id),
@@ -105,7 +105,7 @@ CREATE TABLE snippet_tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Questions
-CREATE TABLE questions (
+CREATE TABLE IF NOT EXISTS questions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(250) NOT NULL,
     description TEXT NOT NULL,
@@ -127,7 +127,7 @@ CREATE TABLE questions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Question Tags (Many-to-Many)
-CREATE TABLE question_tags (
+CREATE TABLE IF NOT EXISTS question_tags (
     question_id BIGINT NOT NULL,
     tag_id BIGINT NOT NULL,
     PRIMARY KEY (question_id, tag_id),
@@ -136,7 +136,7 @@ CREATE TABLE question_tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. Answers
-CREATE TABLE answers (
+CREATE TABLE IF NOT EXISTS answers (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     question_id BIGINT NOT NULL,
     author_id BIGINT NOT NULL,
@@ -155,7 +155,7 @@ CREATE TABLE answers (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. Comments (Polymorphic target_type + target_id)
-CREATE TABLE comments (
+CREATE TABLE IF NOT EXISTS comments (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     target_type VARCHAR(20) NOT NULL,
     target_id BIGINT NOT NULL,
@@ -169,7 +169,7 @@ CREATE TABLE comments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 11. Knowledge Articles
-CREATE TABLE knowledge_articles (
+CREATE TABLE IF NOT EXISTS knowledge_articles (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(250) NOT NULL,
     category_id BIGINT,
@@ -186,7 +186,7 @@ CREATE TABLE knowledge_articles (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12. Bookmarks
-CREATE TABLE bookmarks (
+CREATE TABLE IF NOT EXISTS bookmarks (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     target_type VARCHAR(20) NOT NULL,
@@ -198,7 +198,7 @@ CREATE TABLE bookmarks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13. Discussions
-CREATE TABLE discussions (
+CREATE TABLE IF NOT EXISTS discussions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(250) NOT NULL,
     channel VARCHAR(80) NOT NULL,
@@ -215,7 +215,7 @@ CREATE TABLE discussions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 14. Discussion Tags (Many-to-Many)
-CREATE TABLE discussion_tags (
+CREATE TABLE IF NOT EXISTS discussion_tags (
     discussion_id BIGINT NOT NULL,
     tag_id BIGINT NOT NULL,
     PRIMARY KEY (discussion_id, tag_id),
@@ -224,7 +224,7 @@ CREATE TABLE discussion_tags (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 15. Discussion Replies
-CREATE TABLE discussion_replies (
+CREATE TABLE IF NOT EXISTS discussion_replies (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     discussion_id BIGINT NOT NULL,
     author_id BIGINT NOT NULL,
@@ -238,7 +238,7 @@ CREATE TABLE discussion_replies (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 16. Notifications
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     recipient_id BIGINT NOT NULL,
     actor_id BIGINT,
@@ -255,7 +255,7 @@ CREATE TABLE notifications (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 17. Reports
-CREATE TABLE reports (
+CREATE TABLE IF NOT EXISTS reports (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     content_type VARCHAR(20) NOT NULL,
     content_id BIGINT NOT NULL,
@@ -275,7 +275,7 @@ CREATE TABLE reports (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 18. Activity Logs
-CREATE TABLE activity_logs (
+CREATE TABLE IF NOT EXISTS activity_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     action VARCHAR(80) NOT NULL,
@@ -290,7 +290,7 @@ CREATE TABLE activity_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 19. Revoked Tokens (Server-side JWT logout revocation)
-CREATE TABLE revoked_tokens (
+CREATE TABLE IF NOT EXISTS revoked_tokens (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     token_hash VARCHAR(64) NOT NULL UNIQUE,
     expires_at TIMESTAMP NOT NULL,
