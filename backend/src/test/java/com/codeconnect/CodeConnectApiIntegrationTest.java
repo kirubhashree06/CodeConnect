@@ -301,6 +301,54 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void paginationAndSortValidation_rejectsInvalidParametersWith400() throws Exception {
+        // Negative page
+        mockMvc.perform(get("/api/snippets?page=-1").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400));
+
+        // Zero, negative, and oversized page sizes
+        mockMvc.perform(get("/api/snippets?size=0").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/snippets?size=-5").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/questions?size=101").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+
+        // Invalid sort field & invalid sort direction
+        mockMvc.perform(get("/api/snippets?sortBy=nonExistentField").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/questions?sortBy=passwordHash").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/questions?sortDir=sideways").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isBadRequest());
+
+        // Valid sort fields succeed
+        mockMvc.perform(get("/api/snippets?page=0&size=10&sortBy=views&sortDir=desc")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/api/questions?page=0&size=10&sortBy=likes&sortDir=asc")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk());
+
+        // Malformed JSON request body returns 400
+        mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{ invalid json"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("Malformed JSON request body."));
+
+        // Bean validation error returns 400 with fieldErrors
+        mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.fieldErrors").exists());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
