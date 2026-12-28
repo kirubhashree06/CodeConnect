@@ -86,6 +86,9 @@ public class SnippetService {
             }
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
+                if (status == SnippetStatus.DRAFT && currentRole != UserRole.ADMIN) {
+                    predicates.add(cb.equal(root.get("author").get("id"), currentUserId));
+                }
             } else if (currentRole != UserRole.ADMIN) {
                 predicates.add(cb.or(
                     cb.equal(root.get("status"), SnippetStatus.PUBLISHED),

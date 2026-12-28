@@ -245,6 +245,62 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void draftSnippetVisibility_restrictedToOwnerAndAdmin() throws Exception {
+        String draftPayload = objectMapper.writeValueAsString(Map.of(
+            "title", "Private Draft Utility",
+            "language", "Java",
+            "category", "Backend",
+            "description", "Work in progress draft",
+            "code", "public class DraftOnly {}",
+            "tags", Set.of("draft-visibility-test"),
+            "status", "DRAFT"
+        ));
+
+        MvcResult created = mockMvc.perform(post("/api/snippets")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(draftPayload))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.status").value("DRAFT"))
+            .andReturn();
+        long draftId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+        // Owner sees own draft when filtering by DRAFT
+        mockMvc.perform(get("/api/snippets?status=DRAFT&tag=draft-visibility-test")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + draftId + ")]").isNotEmpty());
+
+        // Another developer cannot list someone else's draft
+        mockMvc.perform(get("/api/snippets?status=DRAFT&tag=draft-visibility-test")
+                .header("Authorization", "Bearer " + otherDevToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + draftId + ")]").isEmpty());
+
+        // Team leader cannot list someone else's draft
+        mockMvc.perform(get("/api/snippets?status=DRAFT&tag=draft-visibility-test")
+                .header("Authorization", "Bearer " + leaderToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + draftId + ")]").isEmpty());
+
+        // Direct GET of another user's draft is forbidden
+        mockMvc.perform(get("/api/snippets/" + draftId)
+                .header("Authorization", "Bearer " + otherDevToken))
+            .andExpect(status().isForbidden());
+
+        // Admin can still view drafts for moderation/management
+        mockMvc.perform(get("/api/snippets?status=DRAFT&tag=draft-visibility-test")
+                .header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.id == " + draftId + ")]").isNotEmpty());
+
+        // Cleanup
+        mockMvc.perform(delete("/api/snippets/" + draftId)
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))
