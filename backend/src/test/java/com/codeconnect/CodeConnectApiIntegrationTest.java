@@ -349,6 +349,104 @@ class CodeConnectApiIntegrationTest {
     }
 
     @Test
+    void notifications_unreadCountFilterPreferencesAndIsolation() throws Exception {
+        // Clear existing notifications for developer
+        mockMvc.perform(delete("/api/notifications").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isNoContent());
+
+        // Ensure answer notifications are enabled
+        mockMvc.perform(patch("/api/profile/notification-preferences")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "answers", true, "comments", true, "likes", true,
+                    "bookmarks", false, "teamUpdates", true, "announcements", true
+                ))))
+            .andExpect(status().isOk());
+
+        // Create a question as developer
+        MvcResult qRes = mockMvc.perform(post("/api/questions")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "title", "Notification test question",
+                    "description", "Testing notification preferences and unread count.",
+                    "technology", "Java",
+                    "tags", Set.of("notif-test")
+                ))))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long questionId = objectMapper.readTree(qRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Leader posts an answer -> should create 1 unread notification for developer
+        mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "First answer"))))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.unreadCount").value(1));
+
+        MvcResult listRes = mockMvc.perform(get("/api/notifications?unreadOnly=true")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andReturn();
+        long notifId = objectMapper.readTree(listRes.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        // Another developer cannot mark developer's notification as read
+        mockMvc.perform(patch("/api/notifications/" + notifId + "/read")
+                .header("Authorization", "Bearer " + otherDevToken))
+            .andExpect(status().isForbidden());
+
+        // Mark as read -> unread count becomes 0, unreadOnly=true returns empty
+        mockMvc.perform(patch("/api/notifications/" + notifId + "/read")
+                .header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.read").value(true));
+
+        mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.unreadCount").value(0));
+
+        mockMvc.perform(get("/api/notifications?unreadOnly=true").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+
+        // Disable answer notifications -> second answer does NOT create notification
+        mockMvc.perform(patch("/api/profile/notification-preferences")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "answers", false, "comments", true, "likes", true,
+                    "bookmarks", false, "teamUpdates", true, "announcements", true
+                ))))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/questions/" + questionId + "/answers")
+                .header("Authorization", "Bearer " + leaderToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("content", "Second answer while muted"))))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", "Bearer " + devToken))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.unreadCount").value(0));
+
+        // Re-enable default answers preference
+        mockMvc.perform(patch("/api/profile/notification-preferences")
+                .header("Authorization", "Bearer " + devToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "answers", true, "comments", true, "likes", true,
+                    "bookmarks", false, "teamUpdates", true, "announcements", true
+                ))))
+            .andExpect(status().isOk());
+    }
+
+    @Test
     void logoutRevokesToken() throws Exception {
         String freshToken = loginAndGetToken("developer@codeconnect.com", "DevTest@123");
         mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + freshToken))

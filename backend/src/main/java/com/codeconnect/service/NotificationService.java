@@ -23,8 +23,9 @@ public class NotificationService {
 
     @Transactional
     public void create(User recipient, User actor, NotificationType type, String title, String message, String targetPath) {
-        if (recipient == null) return;
-        if (actor != null && actor.getId().equals(recipient.getId())) return;
+        if (recipient == null || type == null) return;
+        if (actor != null && actor.getId() != null && actor.getId().equals(recipient.getId())) return;
+        if (!isEnabledForRecipient(recipient, type)) return;
         Notification n = new Notification();
         n.setRecipient(recipient);
         n.setActor(actor);
@@ -36,11 +37,35 @@ public class NotificationService {
         notificationRepository.save(n);
     }
 
+    private boolean isEnabledForRecipient(User recipient, NotificationType type) {
+        return switch (type) {
+            case ANSWER -> recipient.isNotifAnswers();
+            case COMMENT -> recipient.isNotifComments();
+            case LIKE -> recipient.isNotifLikes();
+            case BOOKMARK -> recipient.isNotifBookmarks();
+            case TEAM -> recipient.isNotifTeamUpdates();
+            case ANNOUNCEMENT -> recipient.isNotifAnnouncements();
+        };
+    }
+
     @Transactional(readOnly = true)
     public List<CollaborationDtos.NotificationResponse> getMyNotifications(Long userId) {
-        return notificationRepository.findByRecipientIdOrderByCreatedAtDesc(userId).stream()
+        return getMyNotifications(userId, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CollaborationDtos.NotificationResponse> getMyNotifications(Long userId, boolean unreadOnly) {
+        List<Notification> items = unreadOnly
+            ? notificationRepository.findByRecipientIdAndReadFalseOrderByCreatedAtDesc(userId)
+            : notificationRepository.findByRecipientIdOrderByCreatedAtDesc(userId);
+        return items.stream()
             .map(DtoMapper::toNotificationResponse)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long getUnreadCount(Long userId) {
+        return notificationRepository.countByRecipientIdAndReadFalse(userId);
     }
 
     @Transactional
