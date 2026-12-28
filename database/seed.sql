@@ -241,3 +241,136 @@ SELECT u.id, 'SNIPPET', s.id
 FROM users u
 JOIN snippets s ON s.title = 'MySQL Composite Index for Filtered Pagination'
 WHERE u.email = 'developer@codeconnect.com';
+
+-- 10. Additional Tags & Snippets (Backend & Security)
+INSERT IGNORE INTO tags (name, slug, description) VALUES
+('java', 'java', 'Java 17+ records, streams, and concurrency'),
+('security', 'security', 'Authentication, hashing, and input validation'),
+('kubernetes', 'kubernetes', 'Deployments, readiness probes, and resource limits');
+
+INSERT INTO snippets (
+    title, language, category_id, author_id, description, explanation,
+    code, sample_input, sample_output, views, likes, status
+)
+SELECT
+    'Spring Boot Global Exception Handler Pattern',
+    'Java',
+    (SELECT id FROM categories WHERE slug = 'backend' LIMIT 1),
+    (SELECT id FROM users WHERE email = 'leader@codeconnect.com' LIMIT 1),
+    'Centralized @RestControllerAdvice error response mapping.',
+    'Maps domain exceptions to consistent JSON error payloads without leaking stack traces.',
+    '@RestControllerAdvice\npublic class GlobalExceptionHandler {\n    @ExceptionHandler(ResourceNotFoundException.class)\n    public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {\n        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of(404, ex.getMessage()));\n    }\n}',
+    'ResourceNotFoundException("Snippet not found")',
+    'HTTP 404 { status: 404, message: "Snippet not found" }',
+    35,
+    8,
+    'PUBLISHED'
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'leader@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM snippets WHERE title = 'Spring Boot Global Exception Handler Pattern');
+
+INSERT INTO snippets (
+    title, language, category_id, author_id, description, explanation,
+    code, sample_input, sample_output, views, likes, status
+)
+SELECT
+    'SHA-256 Token Hashing Helper',
+    'Java',
+    (SELECT id FROM categories WHERE slug = 'security' LIMIT 1),
+    (SELECT id FROM users WHERE email = 'admin@codeconnect.com' LIMIT 1),
+    'Hashes JWTs before storing them in revoked_tokens.',
+    'Avoids persisting raw bearer tokens in the database while enabling fast unique-index lookups.',
+    'MessageDigest digest = MessageDigest.getInstance("SHA-256");\nbyte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));',
+    'rawJwtToken',
+    '64-char hex SHA-256 digest',
+    31,
+    7,
+    'PUBLISHED'
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'admin@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM snippets WHERE title = 'SHA-256 Token Hashing Helper');
+
+INSERT IGNORE INTO snippet_tags (snippet_id, tag_id)
+SELECT s.id, t.id
+FROM snippets s
+JOIN tags t ON t.slug IN ('java', 'spring-boot')
+WHERE s.title = 'Spring Boot Global Exception Handler Pattern'
+UNION ALL
+SELECT s.id, t.id
+FROM snippets s
+JOIN tags t ON t.slug IN ('java', 'security', 'jwt')
+WHERE s.title = 'SHA-256 Token Hashing Helper';
+
+-- 11. Additional Open Question
+INSERT INTO questions (
+    title, description, technology, error_message, author_id, views, likes, status
+)
+SELECT
+    'Recommended HikariCP pool size for local MySQL 8 development?',
+    'What maximum-pool-size and connection-timeout settings work best with MySQL 8.0 default max_connections?',
+    'MySQL / HikariCP',
+    NULL,
+    (SELECT id FROM users WHERE email = 'developer@codeconnect.com' LIMIT 1),
+    11,
+    2,
+    'OPEN'
+WHERE EXISTS (SELECT 1 FROM users WHERE email = 'developer@codeconnect.com')
+  AND NOT EXISTS (SELECT 1 FROM questions WHERE title = 'Recommended HikariCP pool size for local MySQL 8 development?');
+
+INSERT IGNORE INTO question_tags (question_id, tag_id)
+SELECT q.id, t.id
+FROM questions q
+JOIN tags t ON t.slug IN ('mysql', 'spring-boot')
+WHERE q.title = 'Recommended HikariCP pool size for local MySQL 8 development?';
+
+-- 12. Sample Notification, Report, and Activity Log
+INSERT INTO notifications (
+    recipient_id, actor_id, type, title, message, target_path, is_read
+)
+SELECT
+    dev.id,
+    ldr.id,
+    'ANSWER',
+    'New accepted answer on your question',
+    'Saajid V answered: How does Flyway handle an already-populated MySQL schema?',
+    '/questions/1',
+    FALSE
+FROM users dev
+JOIN users ldr ON ldr.email = 'leader@codeconnect.com'
+WHERE dev.email = 'developer@codeconnect.com'
+  AND NOT EXISTS (
+      SELECT 1 FROM notifications n
+      WHERE n.recipient_id = dev.id AND n.title = 'New accepted answer on your question'
+  );
+
+INSERT INTO reports (
+    content_type, content_id, content_title, reporter_id, reviewer_id, reason, status, notes
+)
+SELECT
+    'SNIPPET',
+    s.id,
+    s.title,
+    dev.id,
+    adm.id,
+    'Sample moderation audit check for documentation review.',
+    'RESOLVED',
+    'Verified clean during initial database seed review.'
+FROM snippets s
+JOIN users dev ON dev.email = 'developer@codeconnect.com'
+JOIN users adm ON adm.email = 'admin@codeconnect.com'
+WHERE s.title = 'Debounced React Search Hook'
+  AND NOT EXISTS (
+      SELECT 1 FROM reports r
+      WHERE r.content_type = 'SNIPPET' AND r.content_id = s.id AND r.reporter_id = dev.id
+  );
+
+INSERT INTO activity_logs (user_id, action, target_type, target_id, details)
+SELECT
+    adm.id,
+    'SEED_INITIALIZED',
+    'SYSTEM',
+    NULL,
+    'Verified initial MySQL 8.0 seed data and categories.'
+FROM users adm
+WHERE adm.email = 'admin@codeconnect.com'
+  AND NOT EXISTS (
+      SELECT 1 FROM activity_logs al WHERE al.action = 'SEED_INITIALIZED' AND al.user_id = adm.id
+  );
