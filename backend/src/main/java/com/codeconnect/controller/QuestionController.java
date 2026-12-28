@@ -127,4 +127,13 @@ public class QuestionController {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(commentService.addQuestionComment(id, request.content(), SecurityUtils.getCurrentUserId()));
     }
+
+    @PostMapping("/answers/{id}/comments")
+    public ResponseEntity<SnippetDtos.CommentResponse> addAnswerComment(
+        @PathVariable Long id,
+        @Valid @RequestBody SnippetDtos.CommentRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(commentService.addAnswerComment(id, request.content(), SecurityUtils.getCurrentUserId()));
+    }
 }
