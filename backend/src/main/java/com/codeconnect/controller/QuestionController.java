@@ -6,11 +6,12 @@ import com.codeconnect.enums.QuestionStatus;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.CommentService;
 import com.codeconnect.service.QuestionService;
+import com.codeconnect.util.PaginationUtils;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api")
 public class QuestionController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+        "createdAt", "updatedAt", "title", "technology", "views", "likes"
+    );
 
     private final QuestionService questionService;
     private final CommentService commentService;
@@ -37,10 +42,8 @@ public class QuestionController {
         @RequestParam(defaultValue = "createdAt") String sortBy,
         @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
-        return ResponseEntity.ok(questionService.listQuestions(
-            q, technology, status, PageRequest.of(page, Math.min(size, 100), sort)
-        ));
+        Pageable pageable = PaginationUtils.buildPageRequest(page, size, sortBy, sortDir, ALLOWED_SORT_FIELDS);
+        return ResponseEntity.ok(questionService.listQuestions(q, technology, status, pageable));
     }
 
     @GetMapping("/questions/{id}")

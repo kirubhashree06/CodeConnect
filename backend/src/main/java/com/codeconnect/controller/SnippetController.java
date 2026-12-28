@@ -5,10 +5,11 @@ import com.codeconnect.enums.SnippetStatus;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.CommentService;
 import com.codeconnect.service.SnippetService;
+import com.codeconnect.util.PaginationUtils;
 import jakarta.validation.Valid;
+import java.util.Set;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/snippets")
 public class SnippetController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+        "createdAt", "updatedAt", "title", "language", "views", "likes"
+    );
 
     private final SnippetService snippetService;
     private final CommentService commentService;
@@ -37,11 +42,11 @@ public class SnippetController {
         @RequestParam(defaultValue = "createdAt") String sortBy,
         @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
+        Pageable pageable = PaginationUtils.buildPageRequest(page, size, sortBy, sortDir, ALLOWED_SORT_FIELDS);
         Page<SnippetDtos.SnippetResponse> result = snippetService.searchSnippets(
             q, language, category, tag, status,
             SecurityUtils.getCurrentUserId(), SecurityUtils.getCurrentUserRole(),
-            PageRequest.of(page, Math.min(size, 100), sort)
+            pageable
         );
         return ResponseEntity.ok(result);
     }
