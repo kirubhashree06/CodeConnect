@@ -21,19 +21,22 @@ public class BookmarkService {
     private final SnippetRepository snippetRepository;
     private final QuestionRepository questionRepository;
     private final KnowledgeArticleRepository articleRepository;
+    private final DiscussionRepository discussionRepository;
 
     public BookmarkService(
         BookmarkRepository bookmarkRepository,
         UserRepository userRepository,
         SnippetRepository snippetRepository,
         QuestionRepository questionRepository,
-        KnowledgeArticleRepository articleRepository
+        KnowledgeArticleRepository articleRepository,
+        DiscussionRepository discussionRepository
     ) {
         this.bookmarkRepository = bookmarkRepository;
         this.userRepository = userRepository;
         this.snippetRepository = snippetRepository;
         this.questionRepository = questionRepository;
         this.articleRepository = articleRepository;
+        this.discussionRepository = discussionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -48,8 +51,11 @@ public class BookmarkService {
     @Transactional
     public CollaborationDtos.BookmarkResponse createBookmark(CollaborationDtos.BookmarkRequest request, Long userId) {
         ContentType type = request.targetType();
-        if (type != ContentType.SNIPPET && type != ContentType.QUESTION && type != ContentType.ARTICLE) {
-            throw new BadRequestException("Bookmarks support SNIPPET, QUESTION, or ARTICLE only.");
+        if (type != ContentType.SNIPPET
+            && type != ContentType.QUESTION
+            && type != ContentType.ARTICLE
+            && type != ContentType.DISCUSSION) {
+            throw new BadRequestException("Bookmarks support SNIPPET, QUESTION, ARTICLE, or DISCUSSION only.");
         }
         verifyTargetExists(type, request.targetId());
         if (bookmarkRepository.findByUserIdAndTargetTypeAndTargetId(userId, type, request.targetId()).isPresent()) {
@@ -82,6 +88,7 @@ public class BookmarkService {
             case SNIPPET -> snippetRepository.existsById(id);
             case QUESTION -> questionRepository.existsById(id);
             case ARTICLE -> articleRepository.existsById(id);
+            case DISCUSSION -> discussionRepository.existsById(id);
             default -> false;
         };
         if (!exists) {
