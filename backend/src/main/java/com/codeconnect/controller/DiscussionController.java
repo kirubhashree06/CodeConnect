@@ -4,11 +4,12 @@ import com.codeconnect.dto.CollaborationDtos;
 import com.codeconnect.security.SecurityUtils;
 import com.codeconnect.service.DiscussionService;
 import com.codeconnect.service.ReactionService;
+import com.codeconnect.util.PaginationUtils;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Set;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/discussions")
 public class DiscussionController {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "updatedAt", "title", "views", "likes");
 
     private final DiscussionService discussionService;
     private final ReactionService reactionService;
@@ -29,11 +32,12 @@ public class DiscussionController {
     public ResponseEntity<Page<CollaborationDtos.DiscussionResponse>> listDiscussions(
         @RequestParam(required = false) String channel,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size,
+        @RequestParam(defaultValue = "createdAt") String sortBy,
+        @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(discussionService.listDiscussions(
-            channel, PageRequest.of(page, Math.min(size, 100), Sort.by("createdAt").descending())
-        ));
+        Pageable pageable = PaginationUtils.buildPageRequest(page, size, sortBy, sortDir, ALLOWED_SORT_FIELDS);
+        return ResponseEntity.ok(discussionService.listDiscussions(channel, pageable));
     }
 
     @GetMapping("/{id}")
@@ -77,6 +81,14 @@ public class DiscussionController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(discussionService.addReply(id, request.content(), SecurityUtils.getCurrentUserId()));
+    }
+
+    @DeleteMapping("/{id}/replies/{replyId}")
+    public ResponseEntity<Void> deleteReply(@PathVariable Long id, @PathVariable Long replyId) {
+        discussionService.deleteReply(
+            id, replyId, SecurityUtils.getCurrentUserId(), SecurityUtils.getCurrentUserRole()
+        );
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/like")
