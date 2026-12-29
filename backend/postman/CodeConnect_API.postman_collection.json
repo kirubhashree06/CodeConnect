@@ -5,7 +5,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "token", "value": "" }
+    { "key": "token", "value": "" },
+    { "key": "refreshToken", "value": "" }
   ],
   "auth": {
     "type": "bearer",
@@ -28,6 +29,18 @@
           }
         },
         {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
           "name": "Current User",
           "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
         },
@@ -38,11 +51,74 @@
       ]
     },
     {
+      "name": "Profile",
+      "item": [
+        { "name": "Get Profile", "request": { "method": "GET", "url": "{{baseUrl}}/api/profile" } },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Developer Name\",\n  \"bio\": \"Backend developer\",\n  \"location\": \"Chennai, IN\",\n  \"skills\": [\"Java\", \"Spring Boot\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/profile"
+          }
+        },
+        {
+          "name": "Update Notification Preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": true,\n  \"comments\": true,\n  \"likes\": true,\n  \"bookmarks\": false,\n  \"teamUpdates\": true,\n  \"announcements\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/profile/notification-preferences"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"YOUR_CURRENT_PASSWORD\",\n  \"newPassword\": \"YOUR_NEW_STRONG_PASSWORD\"\n}"
+            },
+            "url": "{{baseUrl}}/api/profile/password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Discovery (Articles & Explore)",
+      "item": [
+        {
+          "name": "Explore Unified Search",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/explore?q=retry&limit=5" }
+        },
+        {
+          "name": "List Knowledge Articles",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/articles?page=0&size=20&sortBy=createdAt&sortDir=desc" }
+        },
+        {
+          "name": "Get Knowledge Article",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/articles/1" }
+        }
+      ]
+    },
+    {
       "name": "Snippets",
       "item": [
         {
           "name": "List Snippets",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/snippets?page=0&size=20" }
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/snippets?page=0&size=20&sortBy=createdAt&sortDir=desc" }
+        },
+        {
+          "name": "Search Snippets",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/snippets/search?q=retry&language=Java" }
         },
         {
           "name": "Create Snippet",
@@ -55,13 +131,29 @@
             },
             "url": "{{baseUrl}}/api/snippets"
           }
+        },
+        {
+          "name": "Toggle Snippet Like",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/snippets/1/like" }
+        },
+        {
+          "name": "Add Snippet Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Useful snippet!\"\n}" },
+            "url": "{{baseUrl}}/api/snippets/1/comments"
+          }
         }
       ]
     },
     {
       "name": "Questions & Answers",
       "item": [
-        { "name": "List Questions", "request": { "method": "GET", "url": "{{baseUrl}}/api/questions" } },
+        {
+          "name": "List Questions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/questions?page=0&size=20&sortBy=createdAt&sortDir=desc" }
+        },
         {
           "name": "Ask Question",
           "request": {
@@ -73,7 +165,127 @@
             },
             "url": "{{baseUrl}}/api/questions"
           }
+        },
+        {
+          "name": "Toggle Question Like",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/questions/1/like" }
+        },
+        {
+          "name": "Add Answer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Avoid remote calls inside @Transactional blocks.\"\n}" },
+            "url": "{{baseUrl}}/api/questions/1/answers"
+          }
+        },
+        {
+          "name": "Toggle Answer Helpful Vote",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/answers/1/helpful" }
+        },
+        {
+          "name": "Accept Answer",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/questions/1/answers/1/accept" }
+        },
+        {
+          "name": "Add Answer Comment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Thanks, this resolved our timeout issue.\"\n}" },
+            "url": "{{baseUrl}}/api/answers/1/comments"
+          }
         }
+      ]
+    },
+    {
+      "name": "Discussions",
+      "item": [
+        {
+          "name": "List / Search Discussions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/discussions?channel=Architecture&q=&tag=&page=0&size=20&sortBy=createdAt&sortDir=desc" }
+        },
+        {
+          "name": "Create Discussion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"API error format\",\n  \"channel\": \"Architecture\",\n  \"content\": \"Let us standardize API error responses.\",\n  \"tags\": [\"api\", \"standards\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/discussions"
+          }
+        },
+        {
+          "name": "Toggle Discussion Like",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/discussions/1/like" }
+        },
+        {
+          "name": "Add Discussion Reply",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Agreed on standardizing error shapes.\"\n}" },
+            "url": "{{baseUrl}}/api/discussions/1/replies"
+          }
+        },
+        {
+          "name": "Delete Discussion Reply",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/discussions/1/replies/1" }
+        }
+      ]
+    },
+    {
+      "name": "Bookmarks",
+      "item": [
+        { "name": "List Bookmarks", "request": { "method": "GET", "url": "{{baseUrl}}/api/bookmarks" } },
+        {
+          "name": "Create Bookmark",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetType\": \"DISCUSSION\",\n  \"targetId\": 1\n}" },
+            "url": "{{baseUrl}}/api/bookmarks"
+          }
+        },
+        { "name": "Delete Bookmark", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/bookmarks/1" } }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        { "name": "List Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?unreadOnly=false" } },
+        { "name": "Unread Count", "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/unread-count" } },
+        { "name": "Mark Notification Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/notifications/1/read" } },
+        { "name": "Mark All Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/notifications/read-all" } },
+        { "name": "Clear Notifications", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/notifications" } }
+      ]
+    },
+    {
+      "name": "Categories & Tags",
+      "item": [
+        { "name": "List Categories", "request": { "method": "GET", "url": "{{baseUrl}}/api/categories" } },
+        { "name": "List Tags", "request": { "method": "GET", "url": "{{baseUrl}}/api/tags" } },
+        {
+          "name": "Create Tag (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"spring-boot\",\n  \"description\": \"Spring Boot framework\"\n}" },
+            "url": "{{baseUrl}}/api/tags"
+          }
+        },
+        {
+          "name": "Update Tag (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"spring-boot\",\n  \"description\": \"Updated tag description\"\n}" },
+            "url": "{{baseUrl}}/api/tags/1"
+          }
+        },
+        { "name": "Delete Tag (Admin)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/tags/1" } }
       ]
     },
     {
@@ -82,7 +294,7 @@
         { "name": "Admin Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/dashboard" } },
         { "name": "Admin Analytics", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/analytics" } },
         { "name": "Admin Reports", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/reports" } },
-        { "name": "Platform Activity", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/activity?limit=20" } }
+        { "name": "Platform Activity", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/activity?page=0&size=20&sortBy=createdAt&sortDir=desc" } }
       ]
     },
     {
