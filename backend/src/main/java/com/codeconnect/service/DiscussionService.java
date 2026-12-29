@@ -6,6 +6,7 @@ import com.codeconnect.entity.DiscussionReply;
 import com.codeconnect.entity.User;
 import com.codeconnect.enums.NotificationType;
 import com.codeconnect.enums.UserRole;
+import com.codeconnect.exception.BadRequestException;
 import com.codeconnect.exception.ForbiddenException;
 import com.codeconnect.exception.ResourceNotFoundException;
 import com.codeconnect.mapper.DtoMapper;
@@ -127,6 +128,19 @@ public class DiscussionService {
             "/discussions"
         );
         return DtoMapper.toDiscussionReplyResponse(saved);
+    }
+
+    @Transactional
+    public void deleteReply(Long discussionId, Long replyId, Long currentUserId, UserRole currentRole) {
+        DiscussionReply reply = replyRepository.findById(replyId)
+            .orElseThrow(() -> new ResourceNotFoundException("Discussion reply not found: " + replyId));
+        if (!reply.getDiscussion().getId().equals(discussionId)) {
+            throw new BadRequestException("Reply does not belong to the specified discussion.");
+        }
+        if (!reply.getAuthor().getId().equals(currentUserId) && currentRole != UserRole.ADMIN) {
+            throw new ForbiddenException("You can only delete your own replies.");
+        }
+        replyRepository.delete(reply);
     }
 
     private Discussion findEntity(Long id) {
