@@ -9,7 +9,9 @@ import com.codeconnect.mapper.DtoMapper;
 import com.codeconnect.repository.CategoryRepository;
 import com.codeconnect.repository.SnippetRepository;
 import com.codeconnect.util.TextUtils;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +28,14 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public List<CollaborationDtos.CategoryResponse> listCategories() {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : snippetRepository.countGroupedByCategory()) {
+            if (row[0] instanceof Number id && row[1] instanceof Number cnt) {
+                counts.put(id.longValue(), cnt.longValue());
+            }
+        }
         return categoryRepository.findAll().stream()
-            .map(c -> DtoMapper.toCategoryResponse(c, snippetRepository.countByCategoryId(c.getId())))
+            .map(c -> DtoMapper.toCategoryResponse(c, counts.getOrDefault(c.getId(), 0L)))
             .toList();
     }
 
