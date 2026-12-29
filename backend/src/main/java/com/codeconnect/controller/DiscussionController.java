@@ -31,13 +31,15 @@ public class DiscussionController {
     @GetMapping
     public ResponseEntity<Page<CollaborationDtos.DiscussionResponse>> listDiscussions(
         @RequestParam(required = false) String channel,
+        @RequestParam(required = false) String q,
+        @RequestParam(required = false) String tag,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size,
         @RequestParam(defaultValue = "createdAt") String sortBy,
         @RequestParam(defaultValue = "desc") String sortDir
     ) {
         Pageable pageable = PaginationUtils.buildPageRequest(page, size, sortBy, sortDir, ALLOWED_SORT_FIELDS);
-        return ResponseEntity.ok(discussionService.listDiscussions(channel, pageable));
+        return ResponseEntity.ok(discussionService.searchDiscussions(channel, q, tag, pageable));
     }
 
     @GetMapping("/{id}")

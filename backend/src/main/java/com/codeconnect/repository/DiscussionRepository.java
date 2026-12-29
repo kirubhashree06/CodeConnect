@@ -5,10 +5,11 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface DiscussionRepository extends JpaRepository<Discussion, Long> {
+public interface DiscussionRepository extends JpaRepository<Discussion, Long>, JpaSpecificationExecutor<Discussion> {
     Page<Discussion> findByChannelIgnoreCase(String channel, Pageable pageable);
     long countByAuthorTeamIgnoreCase(String team);
     List<Discussion> findByAuthorTeamIgnoreCaseOrderByCreatedAtDesc(String team);

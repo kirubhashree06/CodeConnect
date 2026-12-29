@@ -13,9 +13,13 @@ import com.codeconnect.mapper.DtoMapper;
 import com.codeconnect.repository.DiscussionReplyRepository;
 import com.codeconnect.repository.DiscussionRepository;
 import com.codeconnect.repository.UserRepository;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,10 +51,37 @@ public class DiscussionService {
 
     @Transactional(readOnly = true)
     public Page<CollaborationDtos.DiscussionResponse> listDiscussions(String channel, Pageable pageable) {
-        Page<Discussion> page = (channel != null && !channel.isBlank())
-            ? discussionRepository.findByChannelIgnoreCase(channel.trim(), pageable)
-            : discussionRepository.findAll(pageable);
-        return page.map(d -> DtoMapper.toDiscussionResponse(d, replyRepository.findByDiscussionIdOrderByCreatedAtAsc(d.getId())));
+        return searchDiscussions(channel, null, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CollaborationDtos.DiscussionResponse> searchDiscussions(
+        String channel,
+        String query,
+        String tag,
+        Pageable pageable
+    ) {
+        Specification<Discussion> spec = (root, cq, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (channel != null && !channel.isBlank()) {
+                predicates.add(cb.equal(cb.lower(root.get("channel")), channel.trim().toLowerCase()));
+            }
+            if (query != null && !query.isBlank()) {
+                String pattern = "%" + query.trim().toLowerCase() + "%";
+                predicates.add(cb.or(
+                    cb.like(cb.lower(root.get("title")), pattern),
+                    cb.like(cb.lower(root.get("content")), pattern)
+                ));
+            }
+            if (tag != null && !tag.isBlank()) {
+                Join<Object, Object> tagJoin = root.join("tags");
+                predicates.add(cb.equal(cb.lower(tagJoin.get("name")), tag.trim().toLowerCase()));
+                cq.distinct(true);
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+        return discussionRepository.findAll(spec, pageable)
+            .map(d -> DtoMapper.toDiscussionResponse(d, replyRepository.findByDiscussionIdOrderByCreatedAtAsc(d.getId())));
     }
 
     @Transactional
