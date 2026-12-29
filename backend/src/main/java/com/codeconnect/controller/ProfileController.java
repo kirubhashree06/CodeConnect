@@ -33,4 +33,10 @@ public class ProfileController {
     ) {
         return ResponseEntity.ok(userService.updateNotificationPreferences(SecurityUtils.getCurrentUserId(), prefs));
     }
+
+    @PatchMapping("/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody AuthDtos.ChangePasswordRequest request) {
+        userService.changePassword(SecurityUtils.getCurrentUserId(), request);
+        return ResponseEntity.noContent().build();
+    }
 }

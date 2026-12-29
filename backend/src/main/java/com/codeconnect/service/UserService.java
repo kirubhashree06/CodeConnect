@@ -3,6 +3,7 @@ package com.codeconnect.service;
 import com.codeconnect.dto.AuthDtos;
 import com.codeconnect.entity.User;
 import com.codeconnect.enums.UserStatus;
+import com.codeconnect.exception.BadRequestException;
 import com.codeconnect.exception.ConflictException;
 import com.codeconnect.exception.ResourceNotFoundException;
 import com.codeconnect.mapper.DtoMapper;
@@ -145,5 +146,19 @@ public class UserService {
         user.setNotifTeamUpdates(prefs.teamUpdates());
         user.setNotifAnnouncements(prefs.announcements());
         return DtoMapper.toUserResponse(userRepository.save(user));
+    }
+
+    @Transactional
+    public void changePassword(Long userId, AuthDtos.ChangePasswordRequest request) {
+        User user = findEntityById(userId);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must differ from the current password.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        activityLogService.record(user, "PASSWORD_CHANGED", "USER", user.getId(), "User changed password");
     }
 }
