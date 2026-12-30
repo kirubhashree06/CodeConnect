@@ -46,9 +46,21 @@ interface ProtectedRouteProps {
   allowedRoles?: UserRole[];
 }
 
+function AuthLoadingScreen() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-slate-500 text-sm">
+      Restoring session...
+    </div>
+  );
+}
+
 function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { isAuthenticated, currentUser } = useAuth();
+  const { isAuthenticated, currentUser, authReady } = useAuth();
   const location = useLocation();
+
+  if (!authReady) {
+    return <AuthLoadingScreen />;
+  }
 
   if (!isAuthenticated || !currentUser) {
     return <Navigate to="/login" replace state={{ from: location }} />;
@@ -62,7 +74,10 @@ function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
 }
 
 function RoleHomeRedirect() {
-  const { isAuthenticated, currentUser } = useAuth();
+  const { isAuthenticated, currentUser, authReady } = useAuth();
+  if (!authReady) {
+    return <AuthLoadingScreen />;
+  }
   if (!isAuthenticated || !currentUser) {
     return <Navigate to="/login" replace />;
   }
@@ -70,7 +85,10 @@ function RoleHomeRedirect() {
 }
 
 function LoginRoute({ defaultRole }: { defaultRole?: UserRole }) {
-  const { isAuthenticated, currentUser } = useAuth();
+  const { isAuthenticated, currentUser, authReady } = useAuth();
+  if (!authReady) {
+    return <AuthLoadingScreen />;
+  }
   if (isAuthenticated && currentUser) {
     return <Navigate to={getDashboardPathForRole(currentUser.role)} replace />;
   }

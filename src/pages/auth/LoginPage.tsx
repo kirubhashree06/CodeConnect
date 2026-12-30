@@ -125,26 +125,31 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
 
-    const result = login({
-      email,
-      password,
-      expectedRole: selectedRole,
-      rememberMe,
-    });
+    try {
+      const result = await login({
+        email,
+        password,
+        expectedRole: selectedRole,
+        rememberMe,
+      });
 
-    if (!result.success || !result.user || !result.role) {
+      if (!result.success || !result.user || !result.role) {
+        setSubmitting(false);
+        setError(result.error || 'Unable to sign in. Please verify your credentials.');
+        return;
+      }
+
+      showToast(`Welcome back, ${result.user.name}!`);
+      navigate(getDashboardPathForRole(result.role), { replace: true });
+    } catch {
       setSubmitting(false);
-      setError(result.error || 'Unable to sign in. Please verify your credentials.');
-      return;
+      setError('Unable to sign in. Please verify your credentials.');
     }
-
-    showToast(`Welcome back, ${result.user.name}!`);
-    navigate(getDashboardPathForRole(result.role), { replace: true });
   };
 
   const handleForgotSubmit = (e: React.FormEvent) => {

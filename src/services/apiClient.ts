@@ -48,7 +48,7 @@ export function setTokenRefreshHandler(handler: RefreshHandler | null): void {
 }
 
 export function getApiBaseUrl(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  const configured = import.meta.env?.VITE_API_BASE_URL?.trim();
   const base = configured && configured.length > 0 ? configured : 'http://localhost:8080';
   return base.replace(/\/+$/, '');
 }
