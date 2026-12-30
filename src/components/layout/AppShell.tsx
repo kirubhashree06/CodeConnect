@@ -102,6 +102,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isMac = useMemo(
+    () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
+    []
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -130,6 +135,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleSearchShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', handleSearchShortcut);
+    return () => window.removeEventListener('keydown', handleSearchShortcut);
   }, []);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
@@ -315,12 +332,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <form onSubmit={handleGlobalSearch} className="relative flex-1 max-w-md">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search snippets, questions, or solutions..."
-                className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#1E293B] pl-9 pr-3 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 transition-colors focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/15"
+                aria-keyshortcuts="Control+K Meta+K"
+                className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#1E293B] pl-9 pr-3 sm:pr-16 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 transition-colors focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/15"
               />
+              <kbd className="pointer-events-none hidden sm:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#0F172A] px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400 dark:text-slate-300">
+                {isMac ? '⌘K' : 'Ctrl K'}
+              </kbd>
             </form>
           </div>
 
