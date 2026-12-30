@@ -1,7 +1,23 @@
-import React, { createContext, useContext, useMemo, useCallback, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useCallback, useState } from 'react';
 import { UserProfile, UserRole } from '../types';
 import { DATA_SCHEMA_VERSION, DEMO_CREDENTIALS, INITIAL_USERS, INITIAL_NOTIFICATIONS } from '../data/mockData';
 import { normalizeRole } from '../utils/format';
+import { ApiError } from '../services/apiClient';
+import {
+  CURRENT_USER_KEY,
+  SESSION_KEY,
+  clearStoredSession,
+  configureApiAuthHandlers,
+  fetchCurrentUser,
+  getAuthErrorMessage,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  isPersistentSession,
+  loginWithBackend,
+  logoutFromBackend,
+  persistAuthSession,
+  persistSessionUser,
+} from '../services/authService';
 
 interface LoginInput {
   email: string;
@@ -21,14 +37,12 @@ interface AuthContextValue {
   currentUser: UserProfile | null;
   isAuthenticated: boolean;
   authReady: boolean;
-  login: (input: LoginInput) => LoginResult;
+  login: (input: LoginInput) => Promise<LoginResult>;
   loginAsDemo: (role: UserRole, rememberMe?: boolean) => UserProfile;
-  logout: () => void;
+  logout: () => Promise<void>;
   syncCurrentUser: (updated: UserProfile) => void;
 }
 
-const SESSION_KEY = 'cc_session_user_id';
-const CURRENT_USER_KEY = 'cc_current_user';
 const USERS_KEY = 'cc_users';
 const SCHEMA_VERSION_KEY = 'cc_schema_version';
 
@@ -42,10 +56,7 @@ function runStorageMigration(): void {
       window.localStorage.setItem(USERS_KEY, JSON.stringify(INITIAL_USERS));
       window.localStorage.setItem('cc_notifications', JSON.stringify(INITIAL_NOTIFICATIONS));
       window.localStorage.setItem('cc_theme', JSON.stringify('light'));
-      window.localStorage.removeItem(SESSION_KEY);
-      window.localStorage.removeItem(CURRENT_USER_KEY);
-      window.sessionStorage.removeItem(SESSION_KEY);
-      window.sessionStorage.removeItem(CURRENT_USER_KEY);
+      clearStoredSession();
       window.localStorage.setItem(SCHEMA_VERSION_KEY, DATA_SCHEMA_VERSION);
     }
   } catch {
@@ -68,29 +79,23 @@ function readStoredUsers(): UserProfile[] {
   return INITIAL_USERS;
 }
 
-function readInitialSessionUser(): UserProfile | null {
+function readInitialCachedUser(): UserProfile | null {
   runStorageMigration();
+  const hasToken = Boolean(getStoredAccessToken() || getStoredRefreshToken());
+  if (!hasToken) {
+    return null;
+  }
   try {
     const localId = window.localStorage.getItem(SESSION_KEY);
     const sessionId = window.sessionStorage.getItem(SESSION_KEY);
     const activeId = (localId ? JSON.parse(localId) : null) || (sessionId ? JSON.parse(sessionId) : null);
-
-    if (!activeId || typeof activeId !== 'string') {
-      return null;
-    }
-
-    const users = readStoredUsers();
-    const fromDirectory = users.find((u) => u.id === activeId);
-    if (fromDirectory && fromDirectory.status === 'active') {
-      return { ...fromDirectory, role: normalizeRole(fromDirectory.role) };
-    }
 
     const rawCached =
       window.localStorage.getItem(CURRENT_USER_KEY) ||
       window.sessionStorage.getItem(CURRENT_USER_KEY);
     if (rawCached) {
       const parsed = JSON.parse(rawCached) as UserProfile;
-      if (parsed && parsed.id === activeId && parsed.status === 'active') {
+      if (parsed && (!activeId || parsed.id === activeId) && parsed.status === 'active') {
         return { ...parsed, role: normalizeRole(parsed.role) };
       }
     }
@@ -100,110 +105,105 @@ function readInitialSessionUser(): UserProfile | null {
   return null;
 }
 
-function persistSession(user: UserProfile, rememberMe: boolean): void {
-  try {
-    const idJson = JSON.stringify(user.id);
-    const userJson = JSON.stringify(user);
-    // Clear both storages first to prevent conflicting sessions
-    window.localStorage.removeItem(SESSION_KEY);
-    window.localStorage.removeItem(CURRENT_USER_KEY);
-    window.sessionStorage.removeItem(SESSION_KEY);
-    window.sessionStorage.removeItem(CURRENT_USER_KEY);
-
-    if (rememberMe) {
-      window.localStorage.setItem(SESSION_KEY, idJson);
-      window.localStorage.setItem(CURRENT_USER_KEY, userJson);
-    } else {
-      window.sessionStorage.setItem(SESSION_KEY, idJson);
-      window.sessionStorage.setItem(CURRENT_USER_KEY, userJson);
-    }
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function clearStoredSession(): void {
-  try {
-    window.localStorage.removeItem(SESSION_KEY);
-    window.localStorage.removeItem(CURRENT_USER_KEY);
-    window.sessionStorage.removeItem(SESSION_KEY);
-    window.sessionStorage.removeItem(CURRENT_USER_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-const DEMO_PASSWORD_BY_EMAIL: Record<string, string> = {
-  [DEMO_CREDENTIALS.ADMIN.email.toLowerCase()]: DEMO_CREDENTIALS.ADMIN.password,
-  [DEMO_CREDENTIALS.TEAM_LEADER.email.toLowerCase()]: DEMO_CREDENTIALS.TEAM_LEADER.password,
-  [DEMO_CREDENTIALS.DEVELOPER.email.toLowerCase()]: DEMO_CREDENTIALS.DEVELOPER.password,
-};
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => readInitialSessionUser());
-  const authReady = true;
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => readInitialCachedUser());
+  const [authReady, setAuthReady] = useState<boolean>(() => {
+    return !(getStoredAccessToken() || getStoredRefreshToken());
+  });
 
-  const login = useCallback(({ email, password, expectedRole, rememberMe = true }: LoginInput): LoginResult => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const trimmedPassword = password.trim();
+  useEffect(() => {
+    const cleanup = configureApiAuthHandlers({
+      onRefreshed: (result) => {
+        setCurrentUser({ ...result.user, role: normalizeRole(result.user.role) });
+      },
+      onSessionExpired: () => {
+        setCurrentUser(null);
+      },
+    });
+    return cleanup;
+  }, []);
 
-    if (!normalizedEmail) {
-      return { success: false, error: 'Please enter your company email address.' };
-    }
-    if (!trimmedPassword) {
-      return { success: false, error: 'Please enter your password.' };
-    }
-
-    const storedUsers = readStoredUsers();
-    const matchedUser = storedUsers.find((u) => u.email.toLowerCase() === normalizedEmail);
-
-    if (!matchedUser) {
-      return {
-        success: false,
-        error: 'Invalid email or password. Use the demo credentials shown for this role.',
-      };
-    }
-
-    const normalizedUserRole = normalizeRole(matchedUser.role);
-    const expectedPassword = DEMO_PASSWORD_BY_EMAIL[normalizedEmail];
-
-    if (expectedPassword && trimmedPassword !== expectedPassword) {
-      return {
-        success: false,
-        error: `Incorrect password for ${matchedUser.email}. Please check the demo credentials and try again.`,
-      };
+  useEffect(() => {
+    const hasToken = Boolean(getStoredAccessToken() || getStoredRefreshToken());
+    if (!hasToken) {
+      setAuthReady(true);
+      return;
     }
 
-    if (expectedRole && normalizedUserRole !== expectedRole) {
-      const roleNames: Record<UserRole, string> = {
-        ADMIN: 'Admin',
-        TEAM_LEADER: 'Team Leader',
-        DEVELOPER: 'Developer',
-      };
-      return {
-        success: false,
-        error: `This account is registered under ${roleNames[normalizedUserRole]}. Please switch to the ${roleNames[normalizedUserRole]} Login tab.`,
-      };
-    }
+    let cancelled = false;
+    const persistent = isPersistentSession();
 
-    if (matchedUser.status === 'inactive') {
-      return {
-        success: false,
-        error: 'This account is currently deactivated. Contact your platform administrator.',
-      };
-    }
+    fetchCurrentUser()
+      .then((user) => {
+        if (cancelled) return;
+        const normalized: UserProfile = { ...user, role: normalizeRole(user.role) };
+        if (normalized.status !== 'active') {
+          clearStoredSession();
+          setCurrentUser(null);
+          return;
+        }
+        persistSessionUser(normalized, persistent);
+        setCurrentUser(normalized);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          clearStoredSession();
+          setCurrentUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      });
 
-    const authenticatedUser: UserProfile = { ...matchedUser, role: normalizedUserRole };
-    persistSession(authenticatedUser, rememberMe);
-    setCurrentUser(authenticatedUser);
-
-    return {
-      success: true,
-      user: authenticatedUser,
-      role: normalizedUserRole,
+    return () => {
+      cancelled = true;
     };
   }, []);
 
+  const login = useCallback(
+    async ({ email, password, expectedRole, rememberMe = true }: LoginInput): Promise<LoginResult> => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const trimmedPassword = password.trim();
+
+      if (!normalizedEmail) {
+        return { success: false, error: 'Please enter your company email address.' };
+      }
+      if (!trimmedPassword) {
+        return { success: false, error: 'Please enter your password.' };
+      }
+
+      try {
+        const result = await loginWithBackend({
+          email: normalizedEmail,
+          password: trimmedPassword,
+          expectedRole,
+        });
+        const authenticatedUser: UserProfile = {
+          ...result.user,
+          role: normalizeRole(result.user.role),
+        };
+        persistAuthSession(authenticatedUser, result.tokens, rememberMe);
+        setCurrentUser(authenticatedUser);
+
+        return {
+          success: true,
+          user: authenticatedUser,
+          role: authenticatedUser.role,
+        };
+      } catch (err) {
+        return {
+          success: false,
+          error: getAuthErrorMessage(err),
+        };
+      }
+    },
+    []
+  );
+
+  // Kept for existing AppShell role-switcher UI compatibility (no backend passwordless switch endpoint).
   const loginAsDemo = useCallback((role: UserRole, rememberMe = true): UserProfile => {
     const normalized = normalizeRole(role);
     const storedUsers = readStoredUsers();
@@ -219,22 +219,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       INITIAL_USERS[0];
 
     const normalizedTarget: UserProfile = { ...target, role: normalizeRole(target.role) };
-    persistSession(normalizedTarget, rememberMe);
+    persistSessionUser(normalizedTarget, rememberMe);
     setCurrentUser(normalizedTarget);
     return normalizedTarget;
   }, []);
 
-  const logout = useCallback(() => {
-    clearStoredSession();
-    setCurrentUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await logoutFromBackend();
+    } catch {
+      // Always clear local session even if backend token is already expired or server is unreachable
+    } finally {
+      clearStoredSession();
+      setCurrentUser(null);
+    }
   }, []);
 
   const syncCurrentUser = useCallback((updated: UserProfile) => {
     setCurrentUser((prev) => {
       if (!prev || prev.id !== updated.id) return prev;
       const next: UserProfile = { ...updated, role: normalizeRole(updated.role) };
-      const storedInLocal = Boolean(window.localStorage.getItem(SESSION_KEY));
-      persistSession(next, storedInLocal);
+      persistSessionUser(next, isPersistentSession());
       return next;
     });
   }, []);
