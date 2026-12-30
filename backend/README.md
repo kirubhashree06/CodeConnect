@@ -17,7 +17,7 @@ Spring Boot REST API backend for the **CodeConnect** internal developer knowledg
 ```
 backend/src/main/java/com/codeconnect/
   config/       SecurityConfig, DataSeeder
-  controller/   REST controllers for Auth, Users, Profile, Snippets, Questions, Comments, Bookmarks, Discussions, Notifications, Categories, Reports, Admin, Leader
+  controller/   REST controllers for Auth, Users, Profile, Snippets, Questions, Comments, Bookmarks, Discussions, Notifications, Categories, Tags, Articles, Explore, Reports, Admin, Leader
   dto/          Validated request/response Java records
   entity/       JPA entities matching the relational MySQL schema
   enums/        Role, status, category, notification, and content-type enums
@@ -54,8 +54,9 @@ backend/src/main/java/com/codeconnect/
 
 ## Database Migrations
 
-Flyway runs automatically on startup from `src/main/resources/db/migration/V1__initial_schema.sql` and creates:
-`users`, `user_skills`, `categories`, `tags`, `snippets`, `snippet_tags`, `questions`, `question_tags`, `answers`, `comments`, `knowledge_articles`, `bookmarks`, `discussions`, `discussion_tags`, `discussion_replies`, `notifications`, `reports`, `activity_logs`, `revoked_tokens`.
+Flyway runs automatically on startup:
+- `src/main/resources/db/migration/V1__initial_schema.sql` — creates `users`, `user_skills`, `categories`, `tags`, `snippets`, `snippet_tags`, `questions`, `question_tags`, `answers`, `comments`, `knowledge_articles`, `bookmarks`, `discussions`, `discussion_tags`, `discussion_replies`, `notifications`, `reports`, `activity_logs`, `revoked_tokens`.
+- `src/main/resources/db/migration/V2__reactions_table.sql` — creates `user_reactions` for idempotent per-user likes and helpful votes.
 
 ## Running the Backend
 
@@ -82,7 +83,19 @@ mvn clean package
 
 ## Postman Collection
 
-Import [`postman/CodeConnect_API.postman_collection.json`](postman/CodeConnect_API.postman_collection.json) and configure `baseUrl` (`http://localhost:8080`).
+Import [`postman/CodeConnect_API.postman_collection.json`](postman/CodeConnect_API.postman_collection.json) and configure `baseUrl` (`http://localhost:8080`). Call **Auth → Login**, then paste the returned `accessToken` into the `token` variable.
+
+For the complete endpoint inventory and frontend-to-backend mapping, see [`API_MAPPING.md`](API_MAPPING.md).
+
+## Key Recent Endpoints
+- **Tags (`/api/tags`):** `GET` (authenticated), `POST` / `PUT /{id}` / `DELETE /{id}` (`ADMIN` only).
+- **Knowledge Articles (`/api/articles`):** `GET` (paginated, `?q=`, `?category=`, allowlisted `sortBy`), `GET /{id}`.
+- **Unified Explore (`/api/explore`):** `GET ?q=&limit=` (searches published snippets, questions, discussions, and articles; excludes other users' drafts).
+- **Profile Password:** `PATCH /api/profile/password` (`currentPassword`, `newPassword` 8–100 chars).
+- **Reactions (idempotent toggles returning `{ active, count }`):** `PATCH /api/snippets/{id}/like`, `PATCH /api/questions/{id}/like`, `PATCH /api/discussions/{id}/like`, `PATCH /api/answers/{id}/helpful`.
+- **Answer Comments & Reply Deletion:** `POST /api/answers/{id}/comments`, `DELETE /api/discussions/{id}/replies/{replyId}`.
+- **Notifications:** `GET /api/notifications?unreadOnly=true`, `GET /api/notifications/unread-count`.
+- **Admin Activity Filtering:** `GET /api/admin/activity?userId=&action=&targetType=&startDate=&endDate=&page=0&size=25&sortBy=createdAt&sortDir=desc`.
 
 ## Common Errors
 
