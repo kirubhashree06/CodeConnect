@@ -156,6 +156,35 @@ export function DeveloperDashboard() {
         </div>
       </section>
 
+      {/* Quick-access workspace navigation */}
+      <section aria-label="Workspace quick links" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'Explore Knowledge', meta: 'Unified search', to: '/explore', icon: Compass, color: 'text-[#3B82F6] bg-[#3B82F6]/10' },
+          { label: 'Code Snippets', meta: `${publishedSnippets.length} published`, to: '/snippets', icon: Code2, color: 'text-[#8B5CF6] bg-[#8B5CF6]/10' },
+          { label: 'Q&A Threads', meta: `${questions.length} active`, to: '/questions', icon: MessageSquareMore, color: 'text-sky-600 dark:text-sky-400 bg-sky-500/10' },
+          { label: 'Saved Bookmarks', meta: `${totalBookmarks} items`, to: '/bookmarks', icon: Bookmark, color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10' },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="group flex items-center gap-3 rounded-xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-3.5 transition-all hover:border-[#3B82F6]/50 hover:shadow-xs"
+            >
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.color}`}>
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-white group-hover:text-[#3B82F6] transition-colors">
+                  {item.label}
+                </p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">{item.meta}</p>
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+
       {/* Personal KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
@@ -275,20 +304,31 @@ export function DeveloperDashboard() {
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {recentActivity.map((item) => {
               const author = getUserById(item.authorId);
+              const pillClass =
+                item.kind === 'Snippet'
+                  ? 'bg-[#8B5CF6]/10 text-[#8B5CF6]'
+                  : item.kind === 'Question'
+                  ? 'bg-[#3B82F6]/10 text-[#3B82F6]'
+                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
               return (
                 <Link
                   key={item.id}
                   to={item.to}
-                  className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0 group"
+                  className="flex items-center justify-between gap-4 rounded-lg px-2 -mx-2 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-[#1E293B]/60 group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar user={author} size="sm" />
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#0F172A] dark:text-slate-100 truncate group-hover:text-[#3B82F6] transition-colors">
-                        {item.title}
-                      </p>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${pillClass}`}>
+                          {item.kind}
+                        </span>
+                        <p className="text-sm font-medium text-[#0F172A] dark:text-slate-100 truncate group-hover:text-[#3B82F6] transition-colors">
+                          {item.title}
+                        </p>
+                      </div>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {item.kind} · {author?.name || 'Engineer'} · {formatRelativeDate(item.date)}
+                        {author?.name || 'Engineer'} · {formatRelativeDate(item.date)}
                       </p>
                     </div>
                   </div>
