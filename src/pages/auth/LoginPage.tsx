@@ -13,6 +13,7 @@ import {
   MessageSquareMore,
   Copy,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
@@ -224,7 +225,7 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100">
       {/* Left branding & developer workspace visual */}
       <div className="relative hidden lg:flex lg:col-span-6 xl:col-span-6 flex-col justify-between overflow-hidden bg-[#111827] text-white p-10 xl:p-14">
         {/* Subtle grid & radial accent wash */}
@@ -341,14 +342,14 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
             <span className="text-xs font-medium text-slate-500">Internal Portal</span>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm shadow-slate-900/[0.04]">
+          <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-6 sm:p-8 shadow-sm shadow-slate-900/[0.04] dark:shadow-black/30">
             {!forgotMode ? (
               <>
                 <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
                     Welcome to CodeConnect
                   </h2>
-                  <p className="mt-1.5 text-sm text-slate-500">
+                  <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                     Select your role workspace and sign in with your company credentials.
                   </p>
                 </div>
@@ -452,8 +453,9 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-white transition-colors"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -482,10 +484,20 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#111827] px-4 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 disabled:opacity-60"
+                    aria-busy={submitting || undefined}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#111827] dark:bg-[#3B82F6] px-4 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] dark:hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111827] disabled:opacity-60"
                   >
-                    <span>Sign in as {activeOption.label.replace(' Login', '')}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Signing in...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Sign in as {activeOption.label.replace(' Login', '')}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
                   </button>
                 </form>
 
