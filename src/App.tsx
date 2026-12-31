@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppDataProvider } from './context/AppDataContext';
 import { AppShell } from './components/layout/AppShell';
 import { ToastStack } from './components/common/ToastStack';
+import { ErrorBoundary } from './components/common/ErrorState';
 import { UserRole } from './types';
 import { getDashboardPathForRole } from './utils/format';
 
@@ -245,13 +246,15 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppDataProvider>
-          <AppRoutes />
-          <ToastStack />
-        </AppDataProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <AppDataProvider>
+            <AppRoutes />
+            <ToastStack />
+          </AppDataProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
