@@ -39,7 +39,7 @@ export function BookmarksPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#0C1322] p-1 border border-slate-200 dark:border-[#182338]">
+        <div className="flex items-center overflow-x-auto max-w-full gap-1 rounded-lg bg-slate-100 dark:bg-[#0C1322] p-1 border border-slate-200 dark:border-[#182338]">
           {([
             { id: 'all', label: 'All' },
             { id: 'snippets', label: `Snippets (${savedSnippets.length})` },
