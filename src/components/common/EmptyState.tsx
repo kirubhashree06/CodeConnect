@@ -1,5 +1,6 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
+import { Button } from './Button';
 
 interface EmptyStateProps {
   icon: LucideIcon;
@@ -26,13 +27,9 @@ export function EmptyState({
       <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
       <p className="mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">{description}</p>
       {actionLabel && onAction && (
-        <button
-          type="button"
-          onClick={onAction}
-          className="mt-5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 whitespace-nowrap"
-        >
+        <Button type="button" variant="primary" size="md" onClick={onAction} className="mt-5">
           {actionLabel}
-        </button>
+        </Button>
       )}
       {children}
     </div>

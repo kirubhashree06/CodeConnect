@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { Button } from './Button';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -56,24 +57,17 @@ export function ConfirmModal({
         </div>
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg border border-slate-200 dark:border-[#21304E] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap"
-          >
+          <Button type="button" variant="outline" size="md" onClick={onCancel}>
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant={danger ? 'danger' : 'primary'}
+            size="md"
             onClick={onConfirm}
-            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors whitespace-nowrap ${
-              danger
-                ? 'bg-rose-600 hover:bg-rose-500'
-                : 'bg-violet-600 hover:bg-violet-500'
-            }`}
           >
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
