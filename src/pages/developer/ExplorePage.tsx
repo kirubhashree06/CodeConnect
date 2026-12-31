@@ -1,10 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-<<<<<<< HEAD
 import { Search, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock, X, SlidersHorizontal } from 'lucide-react';
-=======
-import { Search, X, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock } from 'lucide-react';
->>>>>>> origin/main
 import { useAppData } from '../../context/AppDataContext';
 import { POPULAR_SEARCHES } from '../../data/mockData';
 import { getLanguageColor } from '../../utils/format';

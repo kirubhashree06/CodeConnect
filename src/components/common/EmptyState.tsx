@@ -43,36 +43,20 @@ export function EmptyState({
         <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
       </div>
       <h3 className="font-display text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
-<<<<<<< HEAD
       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
-      {(actionLabel || secondaryActionLabel) && (
+      {((actionLabel && onAction) || (secondaryActionLabel && onSecondaryAction)) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           {actionLabel && onAction && (
-            <button
-              type="button"
-              onClick={onAction}
-              className="rounded-lg bg-[#3B82F6] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] whitespace-nowrap"
-            >
+            <Button type="button" variant="primary" size="md" onClick={onAction}>
               {actionLabel}
-            </button>
+            </Button>
           )}
           {secondaryActionLabel && onSecondaryAction && (
-            <button
-              type="button"
-              onClick={onSecondaryAction}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
-            >
+            <Button type="button" variant="outline" size="md" onClick={onSecondaryAction}>
               {secondaryActionLabel}
-            </button>
+            </Button>
           )}
         </div>
-=======
-      <p className="mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">{description}</p>
-      {actionLabel && onAction && (
-        <Button type="button" variant="primary" size="md" onClick={onAction} className="mt-5">
-          {actionLabel}
-        </Button>
->>>>>>> origin/main
       )}
       {children}
     </div>

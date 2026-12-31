@@ -207,13 +207,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigate('/login', { replace: true });
   };
 
-<<<<<<< HEAD
-  const renderSidebarLinks = (isCollapsed: boolean) => (
-    <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-=======
   const renderSidebarLinks = (isCollapsed: boolean, label = 'Primary navigation') => (
     <nav aria-label={label} className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
->>>>>>> origin/main
       {navItems.map((item) => {
         const Icon = item.icon;
         const exactMatch =

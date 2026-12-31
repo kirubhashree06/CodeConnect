@@ -1,0 +1,39 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check for leftover merge conflict markers
+        run: |
+          if grep -rnE '^(<<<<<<<|=======|>>>>>>>)' src/; then
+            echo "Found unresolved Git conflict markers in src/"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm install --no-package-lock
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run frontend unit tests
+        run: npx tsx --test src/services/*.test.ts
+
+      - name: Build production bundle
+        run: npm run build
