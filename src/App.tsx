@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppDataProvider } from './context/AppDataContext';
 import { AppShell } from './components/layout/AppShell';
 import { ToastStack } from './components/common/ToastStack';
+import { PageLoadingSkeleton } from './components/common/Skeleton';
 import { UserRole } from './types';
 import { getDashboardPathForRole } from './utils/format';
 
@@ -48,11 +49,7 @@ interface ProtectedRouteProps {
 }
 
 function AuthLoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-slate-500 text-sm">
-      Restoring session...
-    </div>
-  );
+  return <PageLoadingSkeleton label="Restoring session..." />;
 }
 
 function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
