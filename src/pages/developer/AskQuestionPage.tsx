@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
+import { FormField, TextInput, TextArea, SelectField, FormError } from '../../components/common/FormField';
 
 const TECH_OPTIONS = [
   'TypeScript',
@@ -78,79 +79,60 @@ export function AskQuestionPage() {
         onSubmit={handleSubmit}
         className="rounded-xl border border-slate-200 dark:border-[#182338] bg-white dark:bg-[#0C1322] p-6 space-y-5"
       >
-        <div>
-          <label htmlFor="q-title" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-            Question title
-          </label>
-          <input
+        <FormField id="q-title" label="Question title" required>
+          <TextInput
             id="q-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., How to prevent stale closures in React 19 polling intervals?"
-            className="h-10 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
           />
-        </div>
+        </FormField>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="q-tech" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Technology
-            </label>
-            <select
+          <FormField id="q-tech" label="Technology">
+            <SelectField
               id="q-tech"
               value={technology}
               onChange={(e) => setTechnology(e.target.value)}
-              className="h-10 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
             >
               {TECH_OPTIONS.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
-            </select>
-          </div>
+            </SelectField>
+          </FormField>
 
-          <div>
-            <label htmlFor="q-tags" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Tags (comma separated)
-            </label>
-            <input
+          <FormField id="q-tags" label="Tags (comma separated)" helperText="Add up to 5 relevant tags">
+            <TextInput
               id="q-tags"
               type="text"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="react, hooks, async"
-              className="h-10 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
             />
-          </div>
+          </FormField>
         </div>
 
-        <div>
-          <label htmlFor="q-desc" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-            Detailed description
-          </label>
-          <textarea
+        <FormField id="q-desc" label="Detailed description" required>
+          <TextArea
             id="q-desc"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
             placeholder="Describe expected behavior, what you tried, and relevant environment details."
-            className="w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] p-3.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
           />
-        </div>
+        </FormField>
 
-        <div>
-          <label htmlFor="q-err" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-            Error message (optional)
-          </label>
-          <input
+        <FormField id="q-err" label="Error message (optional)">
+          <TextInput
             id="q-err"
             type="text"
             value={errorMessage}
             onChange={(e) => setErrorMessage(e.target.value)}
             placeholder="Paste stack trace headline or error output"
-            className="h-10 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3.5 font-mono text-xs text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+            className="font-mono text-xs"
           />
-        </div>
+        </FormField>
 
         <div>
           <label htmlFor="q-code" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
@@ -167,11 +149,7 @@ export function AskQuestionPage() {
           />
         </div>
 
-        {formError && (
-          <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-400">
-            {formError}
-          </p>
-        )}
+        <FormError message={formError} />
 
         <div className="flex justify-end gap-3 border-t border-slate-100 dark:border-[#182338] pt-5">
           <Link

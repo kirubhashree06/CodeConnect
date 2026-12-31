@@ -13,6 +13,7 @@ import {
   MessageSquareMore,
   Copy,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
@@ -73,6 +74,64 @@ const ROLE_OPTIONS: RoleOption[] = [
   },
 ];
 
+interface HeroSnippet {
+  id: 'ts' | 'py' | 'sql';
+  label: string;
+  file: string;
+  meta: string;
+  content: React.ReactNode;
+}
+
+const HERO_SNIPPETS: HeroSnippet[] = [
+  {
+    id: 'ts',
+    label: 'TypeScript',
+    file: 'fetchWithRetry.ts',
+    meta: 'TypeScript · Shared by Kavitha S',
+    content: (
+      <>
+        <span className="syn-keyword">export async function</span>{' '}
+        <span className="syn-fn">fetchWithRetry</span>(url: <span className="syn-type">string</span>) {'{'}{'\n'}
+        {'  '}<span className="syn-keyword">for</span> (<span className="syn-keyword">let</span> i = <span className="syn-number">0</span>; i &lt; <span className="syn-number">3</span>; i++) {'{'}{'\n'}
+        {'    '}<span className="syn-keyword">const</span> res = <span className="syn-keyword">await</span> <span className="syn-fn">fetch</span>(url);{'\n'}
+        {'    '}<span className="syn-keyword">if</span> (res.ok) <span className="syn-keyword">return</span> res;{'\n'}
+        {'  }'}{'\n'}
+        {'}'}
+      </>
+    ),
+  },
+  {
+    id: 'py',
+    label: 'Python',
+    file: 'cache_decorator.py',
+    meta: 'Python · Shared by Marcus C',
+    content: (
+      <>
+        <span className="syn-keyword">from</span> functools <span className="syn-keyword">import</span> lru_cache{'\n'}
+        {'\n'}
+        @<span className="syn-fn">lru_cache</span>(maxsize=<span className="syn-number">256</span>){'\n'}
+        <span className="syn-keyword">def</span> <span className="syn-fn">resolve_team</span>(user_id: <span className="syn-type">int</span>):{'\n'}
+        {'    '}<span className="syn-keyword">return</span> repo.<span className="syn-fn">find_team_by_user</span>(user_id)
+      </>
+    ),
+  },
+  {
+    id: 'sql',
+    label: 'SQL',
+    file: 'top_contributors.sql',
+    meta: 'SQL · Shared by Elena R',
+    content: (
+      <>
+        <span className="syn-keyword">SELECT</span> u.name, <span className="syn-fn">COUNT</span>(s.id) <span className="syn-keyword">AS</span> snippets{'\n'}
+        <span className="syn-keyword">FROM</span> users u{'\n'}
+        <span className="syn-keyword">JOIN</span> snippets s <span className="syn-keyword">ON</span> s.author_id = u.id{'\n'}
+        <span className="syn-keyword">GROUP BY</span> u.id{'\n'}
+        <span className="syn-keyword">ORDER BY</span> snippets <span className="syn-keyword">DESC LIMIT</span> <span className="syn-number">5</span>;
+      </>
+    ),
+  },
+];
+
 interface LoginPageProps {
   initialRole?: UserRole;
 }
@@ -84,6 +143,8 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
 
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
   const activeOption = ROLE_OPTIONS.find((opt) => opt.role === selectedRole) || ROLE_OPTIONS[2];
+  const [heroSnippetId, setHeroSnippetId] = useState<'ts' | 'py' | 'sql'>('ts');
+  const activeHeroSnippet = HERO_SNIPPETS.find((s) => s.id === heroSnippetId) || HERO_SNIPPETS[0];
 
   const [email, setEmail] = useState(activeOption.email);
   const [password, setPassword] = useState(activeOption.password);
@@ -164,7 +225,7 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100">
       {/* Left branding & developer workspace visual */}
       <div className="relative hidden lg:flex lg:col-span-6 xl:col-span-6 flex-col justify-between overflow-hidden bg-[#111827] text-white p-10 xl:p-14">
         {/* Subtle grid & radial accent wash */}
@@ -183,12 +244,13 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
           <BrandMark inverted />
         </div>
 
-        <div className="relative z-10 my-auto py-8 max-w-lg space-y-7">
+        <div className="relative z-10 my-auto py-8 max-w-xl space-y-7">
           <div>
-            <p className="text-xs font-semibold tracking-wider uppercase text-[#60A5FA]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-500/10 px-3 py-1 text-[11px] font-semibold tracking-wider uppercase text-[#60A5FA]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Enterprise Engineering Portal
-            </p>
-            <h1 className="mt-3 text-4xl xl:text-[42px] font-bold tracking-tight leading-[1.12] text-white">
+            </span>
+            <h1 className="mt-4 text-4xl xl:text-[44px] font-bold tracking-tight leading-[1.1] text-white">
               One hub for internal code, answers, and team knowledge.
             </h1>
             <p className="mt-4 text-[15px] leading-relaxed text-slate-300">
@@ -196,39 +258,73 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
             </p>
           </div>
 
-          {/* Crisp developer-themed preview card */}
-          <div className="rounded-2xl border border-slate-700/80 bg-[#1E293B]/90 p-5 shadow-2xl shadow-black/30">
-            <div className="flex items-center justify-between border-b border-slate-700/70 pb-3">
+          {/* Interactive developer-themed preview card */}
+          <div className="rounded-2xl border border-slate-700/80 bg-[#1E293B]/90 p-5 shadow-2xl shadow-black/30 backdrop-blur-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/70 pb-3">
               <div className="flex items-center gap-2 text-xs text-slate-300">
                 <Code2 className="h-4 w-4 text-[#60A5FA]" />
-                <span className="font-mono font-medium">fetchWithRetry.ts</span>
+                <span className="font-mono font-medium">{activeHeroSnippet.file}</span>
               </div>
-              <span className="text-[11px] text-slate-400">TypeScript · Shared by Kavitha S</span>
+              <div className="flex items-center gap-1 rounded-lg bg-[#0F172A]/80 p-0.5" role="tablist" aria-label="Preview code language">
+                {HERO_SNIPPETS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={heroSnippetId === item.id}
+                    onClick={() => setHeroSnippetId(item.id)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      heroSnippetId === item.id
+                        ? 'bg-[#3B82F6] text-white'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <pre className="mt-3.5 overflow-x-auto font-mono text-[12px] leading-6 text-slate-200">
-              <code>
-                <span className="syn-keyword">export async function</span>{' '}
-                <span className="syn-fn">fetchWithRetry</span>(url: <span className="syn-type">string</span>) {'{'}{'\n'}
-                {'  '}<span className="syn-keyword">for</span> (<span className="syn-keyword">let</span> i = <span className="syn-number">0</span>; i &lt; <span className="syn-number">3</span>; i++) {'{'}{'\n'}
-                {'    '}<span className="syn-keyword">const</span> res = <span className="syn-keyword">await</span> <span className="syn-fn">fetch</span>(url);{'\n'}
-                {'    '}<span className="syn-keyword">if</span> (res.ok) <span className="syn-keyword">return</span> res;{'\n'}
-                {'  }'}{'\n'}
-                {'}'}
-              </code>
+            <p className="mt-2.5 text-[11px] text-slate-400">{activeHeroSnippet.meta}</p>
+            <pre className="mt-2.5 overflow-x-auto font-mono text-[12px] leading-6 text-slate-200 min-h-[132px]">
+              <code>{activeHeroSnippet.content}</code>
             </pre>
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-700/70 pt-3 text-[12px] text-slate-300">
-              <span className="inline-flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-[#8B5CF6]" />
-                13 Snippets
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MessageSquareMore className="h-3.5 w-3.5 text-[#3B82F6]" />
-                10 Technical Q&amp;As
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                15 Verified Solutions
-              </span>
+            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-slate-700/70 pt-3.5 text-[12px] text-slate-300">
+              <div className="rounded-lg bg-[#0F172A]/60 px-3 py-2">
+                <p className="font-mono text-sm font-semibold text-white">13+</p>
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400">
+                  <BookOpen className="h-3 w-3 text-[#8B5CF6]" />
+                  Snippets
+                </p>
+              </div>
+              <div className="rounded-lg bg-[#0F172A]/60 px-3 py-2">
+                <p className="font-mono text-sm font-semibold text-white">10+</p>
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400">
+                  <MessageSquareMore className="h-3 w-3 text-[#3B82F6]" />
+                  Q&amp;As
+                </p>
+              </div>
+              <div className="rounded-lg bg-[#0F172A]/60 px-3 py-2">
+                <p className="font-mono text-sm font-semibold text-white">15+</p>
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-400">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                  Solutions
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300">
+            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0F172A]/50 px-3 py-2.5">
+              <Lock className="h-3.5 w-3.5 text-[#60A5FA] shrink-0" />
+              <span>Role-based portals</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0F172A]/50 px-3 py-2.5">
+              <BookOpen className="h-3.5 w-3.5 text-[#8B5CF6] shrink-0" />
+              <span>Curated playbooks</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0F172A]/50 px-3 py-2.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              <span>Verified answers</span>
             </div>
           </div>
         </div>
@@ -246,14 +342,14 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
             <span className="text-xs font-medium text-slate-500">Internal Portal</span>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm shadow-slate-900/[0.04]">
+          <div className="rounded-2xl border border-slate-200 dark:border-[#1E293B] bg-white dark:bg-[#111827] p-6 sm:p-8 shadow-sm shadow-slate-900/[0.04] dark:shadow-black/30">
             {!forgotMode ? (
               <>
                 <div>
-                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+                  <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
                     Welcome to CodeConnect
                   </h2>
-                  <p className="mt-1.5 text-sm text-slate-500">
+                  <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                     Select your role workspace and sign in with your company credentials.
                   </p>
                 </div>
@@ -357,8 +453,9 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-white transition-colors"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -387,10 +484,20 @@ export function LoginPage({ initialRole = 'DEVELOPER' }: LoginPageProps) {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#111827] px-4 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 disabled:opacity-60"
+                    aria-busy={submitting || undefined}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#111827] dark:bg-[#3B82F6] px-4 text-sm font-semibold text-white transition-all hover:bg-[#1E293B] dark:hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111827] disabled:opacity-60"
                   >
-                    <span>Sign in as {activeOption.label.replace(' Login', '')}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Signing in...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Sign in as {activeOption.label.replace(' Login', '')}</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
                   </button>
                 </form>
 

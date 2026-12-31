@@ -99,10 +99,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const isMac = useMemo(
     () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
     []
@@ -125,7 +127,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileOpen(false);
+    setMobileSearchOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      mobileSearchInputRef.current?.focus();
+    }
+  }, [mobileSearchOpen]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        setProfileMenuOpen(false);
+        setMobileSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, []);
+
+  const currentPageLabel = useMemo(() => {
+    const matched = navItems.find(
+      (item) =>
+        location.pathname === item.to ||
+        (item.to !== '/dashboard' &&
+          item.to !== '/leader' &&
+          item.to !== '/admin' &&
+          location.pathname.startsWith(`${item.to}/`))
+    );
+    return matched?.label || 'CodeConnect';
+  }, [navItems, location.pathname]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -174,8 +207,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     navigate('/login', { replace: true });
   };
 
+<<<<<<< HEAD
   const renderSidebarLinks = (isCollapsed: boolean) => (
     <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+=======
+  const renderSidebarLinks = (isCollapsed: boolean, label = 'Primary navigation') => (
+    <nav aria-label={label} className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+>>>>>>> origin/main
       {navItems.map((item) => {
         const Icon = item.icon;
         const exactMatch =
@@ -290,10 +328,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+        >
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
           />
           <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col bg-[#111827] text-white h-full shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-[#1E293B] px-4">
@@ -301,14 +345,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-[#1E293B] hover:text-white"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-[#1E293B] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                 aria-label="Close navigation menu"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {renderSidebarLinks(false)}
+            {renderSidebarLinks(false, 'Mobile navigation')}
             <div className="border-t border-[#1E293B] p-3">
+              <div className="mb-2 flex items-center gap-2.5 rounded-xl bg-[#1E293B]/70 px-3 py-2">
+                <Avatar user={currentUser || undefined} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-white">
+                    {currentUser?.name}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-400">
+                    {getRoleLabel(role)}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -324,35 +379,51 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main viewport column */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 dark:border-[#1E293B] bg-white/95 dark:bg-[#111827]/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md">
-          <div className="flex flex-1 items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="inline-flex lg:hidden items-center justify-center rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1E293B]"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
+        <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-[#1E293B] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-1 items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="inline-flex lg:hidden items-center justify-center rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileOpen}
+              >
+                <Menu className="h-5 w-5" />
+              </button>
 
-            <form onSubmit={handleGlobalSearch} className="relative flex-1 max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search snippets, questions, or solutions..."
-                aria-keyshortcuts="Control+K Meta+K"
-                className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#1E293B] pl-9 pr-3 sm:pr-16 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 transition-colors focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/15"
-              />
-              <kbd className="pointer-events-none hidden sm:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#0F172A] px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400 dark:text-slate-300">
-                {isMac ? '⌘K' : 'Ctrl K'}
-              </kbd>
-            </form>
-          </div>
+              <span className="truncate text-sm font-semibold text-[#0F172A] dark:text-white sm:hidden">
+                {currentPageLabel}
+              </span>
 
-          <div className="flex items-center gap-2 shrink-0">
+              <form onSubmit={handleGlobalSearch} className="relative hidden sm:block flex-1 max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search snippets, questions, or solutions..."
+                  aria-label="Global search"
+                  aria-keyshortcuts="Control+K Meta+K"
+                  className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#1E293B] pl-9 pr-16 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 transition-colors focus:border-[#3B82F6] focus:bg-white dark:focus:bg-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/15"
+                />
+                <kbd className="pointer-events-none inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#0F172A] px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400 dark:text-slate-300">
+                  {isMac ? '⌘K' : 'Ctrl K'}
+                </kbd>
+              </form>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen((v) => !v)}
+                className="flex sm:hidden h-9 w-9 items-center justify-center rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1E293B] hover:text-[#0F172A] dark:hover:text-white transition-colors"
+                aria-label={mobileSearchOpen ? 'Close search bar' : 'Open search bar'}
+                aria-expanded={mobileSearchOpen}
+              >
+                {mobileSearchOpen ? <X className="h-[18px] w-[18px]" /> : <Search className="h-[18px] w-[18px]" />}
+              </button>
             <button
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -467,7 +538,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               )}
             </div>
+            </div>
           </div>
+
+          {mobileSearchOpen && (
+            <div className="sm:hidden border-t border-slate-200 dark:border-[#1E293B] px-4 py-2.5 bg-white dark:bg-[#111827]">
+              <form onSubmit={handleGlobalSearch} className="relative flex items-center gap-2">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search snippets, questions, or solutions..."
+                  aria-label="Global search"
+                  className="h-10 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-[#1E293B] pl-9 pr-3 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/15"
+                />
+                <button
+                  type="submit"
+                  className="h-10 shrink-0 rounded-lg bg-[#3B82F6] px-3.5 text-xs font-semibold text-white hover:bg-blue-600 transition-colors"
+                >
+                  Go
+                </button>
+              </form>
+            </div>
+          )}
         </header>
 
         <main

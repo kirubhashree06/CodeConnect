@@ -13,6 +13,58 @@
   --color-navy-700: #334155;
   --color-accent-blue: #3B82F6;
   --color-accent-violet: #8B5CF6;
+
+  /* Semantic brand & status palette */
+  --color-cc-primary: #3B82F6;
+  --color-cc-primary-hover: #2563EB;
+  --color-cc-secondary: #8B5CF6;
+  --color-cc-success: #10B981;
+  --color-cc-warning: #F59E0B;
+  --color-cc-danger: #EF4444;
+
+  /* Consistent spacing & radius tokens */
+  --radius-card: 0.75rem;
+  --radius-card-lg: 1rem;
+  --spacing-card: 1.25rem;
+  --spacing-section: 1.5rem;
+}
+
+:root {
+  --cc-surface-app: #F8FAFC;
+  --cc-surface-card: #FFFFFF;
+  --cc-surface-subtle: #F1F5F9;
+  --cc-border-default: #E2E8F0;
+  --cc-border-strong: #CBD5E1;
+  --cc-text-primary: #0F172A;
+  --cc-text-secondary: #475569;
+  --cc-text-muted: #64748B;
+}
+
+.dark {
+  --cc-surface-app: #0B1120;
+  --cc-surface-card: #111827;
+  --cc-surface-subtle: #1E293B;
+  --cc-border-default: #1E293B;
+  --cc-border-strong: #334155;
+  --cc-text-primary: #F1F5F9;
+  --cc-text-secondary: #CBD5E1;
+  --cc-text-muted: #94A3B8;
+}
+
+.cc-card {
+  background-color: var(--cc-surface-card);
+  border: 1px solid var(--cc-border-default);
+  border-radius: var(--radius-card);
+  padding: var(--spacing-card);
+}
+
+.cc-card-hover {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cc-card-hover:hover {
+  border-color: var(--cc-border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 @layer base {
@@ -40,6 +92,50 @@
 }
 
 .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent typography scale utilities */
+.heading-page {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.heading-section {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.heading-card {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.text-body {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.text-caption {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.text-mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
