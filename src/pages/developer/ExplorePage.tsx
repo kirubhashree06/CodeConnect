@@ -1,6 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+<<<<<<< HEAD
+import { Search, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock, X, SlidersHorizontal } from 'lucide-react';
+=======
 import { Search, X, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock } from 'lucide-react';
+>>>>>>> origin/main
 import { useAppData } from '../../context/AppDataContext';
 import { POPULAR_SEARCHES } from '../../data/mockData';
 import { getLanguageColor } from '../../utils/format';
@@ -25,6 +29,7 @@ export function ExplorePage() {
   const [activeTab, setActiveTab] = useState<'all' | 'snippets' | 'questions' | 'solutions' | 'articles'>('all');
   const [category, setCategory] = useState('All');
   const [language, setLanguage] = useState('All');
+  const [sortBy, setSortBy] = useState<'recent' | 'views' | 'likes'>('recent');
 
   useEffect(() => {
     const paramQ = searchParams.get('q');
@@ -42,34 +47,46 @@ export function ExplorePage() {
 
   const matchedSnippets = useMemo(
     () =>
-      snippets.filter((s) => {
-        if (s.status !== 'published') return false;
-        if (category !== 'All' && s.category !== category) return false;
-        if (language !== 'All' && s.language !== language) return false;
-        if (!qLower) return true;
-        return (
-          s.title.toLowerCase().includes(qLower) ||
-          s.description.toLowerCase().includes(qLower) ||
-          s.language.toLowerCase().includes(qLower) ||
-          s.tags.some((t) => t.toLowerCase().includes(qLower))
-        );
-      }),
-    [snippets, category, language, qLower]
+      snippets
+        .filter((s) => {
+          if (s.status !== 'published') return false;
+          if (category !== 'All' && s.category !== category) return false;
+          if (language !== 'All' && s.language !== language) return false;
+          if (!qLower) return true;
+          return (
+            s.title.toLowerCase().includes(qLower) ||
+            s.description.toLowerCase().includes(qLower) ||
+            s.language.toLowerCase().includes(qLower) ||
+            s.tags.some((t) => t.toLowerCase().includes(qLower))
+          );
+        })
+        .sort((a, b) => {
+          if (sortBy === 'views') return b.views - a.views;
+          if (sortBy === 'likes') return b.likes - a.likes;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }),
+    [snippets, category, language, qLower, sortBy]
   );
 
   const matchedQuestions = useMemo(
     () =>
-      questions.filter((q) => {
-        if (language !== 'All' && q.technology !== language) return false;
-        if (!qLower) return true;
-        return (
-          q.title.toLowerCase().includes(qLower) ||
-          q.description.toLowerCase().includes(qLower) ||
-          q.technology.toLowerCase().includes(qLower) ||
-          q.tags.some((t) => t.toLowerCase().includes(qLower))
-        );
-      }),
-    [questions, language, qLower]
+      questions
+        .filter((q) => {
+          if (language !== 'All' && q.technology !== language) return false;
+          if (!qLower) return true;
+          return (
+            q.title.toLowerCase().includes(qLower) ||
+            q.description.toLowerCase().includes(qLower) ||
+            q.technology.toLowerCase().includes(qLower) ||
+            q.tags.some((t) => t.toLowerCase().includes(qLower))
+          );
+        })
+        .sort((a, b) => {
+          if (sortBy === 'views') return b.views - a.views;
+          if (sortBy === 'likes') return b.likes - a.likes;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }),
+    [questions, language, qLower, sortBy]
   );
 
   const matchedSolutions = useMemo(
@@ -246,8 +263,68 @@ export function ExplorePage() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Sort results"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'recent' | 'views' | 'likes')}
+              className="h-9 rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3 text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              <option value="recent">Sort: Most recent</option>
+              <option value="views">Sort: Most viewed</option>
+              <option value="likes">Sort: Most liked</option>
+            </select>
           </div>
         </div>
+
+        {(category !== 'All' || language !== 'All' || sortBy !== 'recent') && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-[#182338] pt-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Active filters:
+            </span>
+            {category !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setCategory('All')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#3B82F6]/10 px-2.5 py-1 font-medium text-[#3B82F6] hover:bg-[#3B82F6]/20 transition-colors"
+              >
+                <span>Category: {category}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {language !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setLanguage('All')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#8B5CF6]/10 px-2.5 py-1 font-medium text-[#8B5CF6] hover:bg-[#8B5CF6]/20 transition-colors"
+              >
+                <span>Language: {language}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {sortBy !== 'recent' && (
+              <button
+                type="button"
+                onClick={() => setSortBy('recent')}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 dark:bg-slate-700 px-2.5 py-1 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+              >
+                <span>Sort: {sortBy === 'views' ? 'Most viewed' : 'Most liked'}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('All');
+                setLanguage('All');
+                setSortBy('recent');
+              }}
+              className="ml-auto text-xs font-medium text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+            >
+              Reset all
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Live result count banner */}
