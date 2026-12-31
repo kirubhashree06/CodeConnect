@@ -1,6 +1,10 @@
+<<<<<<< HEAD
+import { Modal } from './Modal';
+=======
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
+>>>>>>> origin/main
 
 interface ConfirmModalProps {
   open: boolean;
@@ -23,18 +27,22 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   return (
+<<<<<<< HEAD
+    <Modal
+      open={open}
+      onClose={onCancel}
+      title={title}
+      description={description}
+      size="md"
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-slate-200 dark:border-[#21304E] px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:hover:bg-white/5 whitespace-nowrap"
+          >
+=======
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
       role="dialog"
@@ -58,6 +66,7 @@ export function ConfirmModal({
         <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{description}</p>
         <div className="mt-6 flex items-center justify-end gap-3">
           <Button type="button" variant="outline" size="md" onClick={onCancel}>
+>>>>>>> origin/main
             {cancelLabel}
           </Button>
           <Button
@@ -65,11 +74,25 @@ export function ConfirmModal({
             variant={danger ? 'danger' : 'primary'}
             size="md"
             onClick={onConfirm}
+<<<<<<< HEAD
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors whitespace-nowrap ${
+              danger
+                ? 'bg-rose-600 hover:bg-rose-500'
+                : 'bg-[#3B82F6] hover:bg-blue-600'
+            }`}
+          >
+            {confirmLabel}
+          </button>
+        </>
+      }
+    />
+=======
           >
             {confirmLabel}
           </Button>
         </div>
       </div>
     </div>
+>>>>>>> origin/main
   );
 }
