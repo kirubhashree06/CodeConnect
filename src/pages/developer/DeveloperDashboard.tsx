@@ -193,6 +193,7 @@ export function DeveloperDashboard() {
           detail={`${publishedSnippets.length} published platform-wide`}
           icon={Code2}
           accent="blue"
+          to="/snippets"
         />
         <StatCard
           label="My questions"
@@ -200,6 +201,7 @@ export function DeveloperDashboard() {
           detail={`${questions.length} total Q&A threads`}
           icon={MessageSquareMore}
           accent="violet"
+          to="/questions"
         />
         <StatCard
           label="My answers"
@@ -207,6 +209,7 @@ export function DeveloperDashboard() {
           detail={`${answers.length} community solutions`}
           icon={CheckCircle2}
           accent="sky"
+          to="/profile"
         />
         <StatCard
           label="Bookmarks"
@@ -214,6 +217,7 @@ export function DeveloperDashboard() {
           detail={`${bookmarks.snippets.length} snippets · ${bookmarks.questions.length} Q&As`}
           icon={Bookmark}
           accent="indigo"
+          to="/bookmarks"
         />
       </section>
 
