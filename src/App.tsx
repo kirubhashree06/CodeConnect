@@ -4,12 +4,12 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppDataProvider } from './context/AppDataContext';
 import { AppShell } from './components/layout/AppShell';
 import { ToastStack } from './components/common/ToastStack';
-import { ErrorBoundary } from './components/common/ErrorState';
 import { UserRole } from './types';
 import { getDashboardPathForRole } from './utils/format';
 
 // Auth
 import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
 
 // Developer
 import { DeveloperDashboard } from './pages/developer/DeveloperDashboard';
@@ -48,11 +48,7 @@ interface ProtectedRouteProps {
 }
 
 function AuthLoadingScreen() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-slate-500 text-sm">
-      Restoring session...
-    </div>
-  );
+  return <PageLoadingSkeleton label="Restoring session..." />;
 }
 
 function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
@@ -104,6 +100,7 @@ function AppRoutes() {
       <Route path="/login/admin" element={<LoginRoute defaultRole="ADMIN" />} />
       <Route path="/login/leader" element={<LoginRoute defaultRole="TEAM_LEADER" />} />
       <Route path="/login/developer" element={<LoginRoute defaultRole="DEVELOPER" />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       {/* Developer Dashboard (strictly DEVELOPER) */}
       <Route
