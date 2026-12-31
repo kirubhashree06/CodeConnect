@@ -126,10 +126,10 @@ export function ExplorePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="heading-page text-slate-900 dark:text-white">
           Explore Knowledge
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-body text-slate-600 dark:text-slate-400">
           Search across code snippets, Q&amp;A threads, accepted solutions, and engineering playbooks.
         </p>
       </div>
