@@ -9,6 +9,7 @@ import { getDashboardPathForRole } from './utils/format';
 
 // Auth
 import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
 
 // Developer
 import { DeveloperDashboard } from './pages/developer/DeveloperDashboard';
@@ -103,6 +104,7 @@ function AppRoutes() {
       <Route path="/login/admin" element={<LoginRoute defaultRole="ADMIN" />} />
       <Route path="/login/leader" element={<LoginRoute defaultRole="TEAM_LEADER" />} />
       <Route path="/login/developer" element={<LoginRoute defaultRole="DEVELOPER" />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       {/* Developer Dashboard (strictly DEVELOPER) */}
       <Route
