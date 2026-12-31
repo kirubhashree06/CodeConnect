@@ -20,6 +20,7 @@ const ACCENT_MAP: Record<NonNullable<StatCardProps['accent']>, string> = {
   rose: 'text-rose-600 dark:text-rose-400 bg-rose-500/10',
 };
 
+<<<<<<< HEAD
 export function StatCard({
   label,
   value,
@@ -34,6 +35,11 @@ export function StatCard({
 
   const content = (
     <>
+=======
+export function StatCard({ label, value, detail, icon: Icon, accent = 'blue' }: StatCardProps) {
+  return (
+    <div className="cc-card cc-card-hover shadow-xs shadow-slate-900/[0.02]">
+>>>>>>> origin/main
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-150 group-hover:scale-105 ${ACCENT_MAP[accent]}`}>

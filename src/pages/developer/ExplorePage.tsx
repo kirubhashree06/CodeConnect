@@ -1,6 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Search, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock } from 'lucide-react';
+<<<<<<< HEAD
+import { Search, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock, X, SlidersHorizontal } from 'lucide-react';
+=======
+import { Search, X, Bookmark, BookOpen, Code2, MessageSquareMore, CheckCircle2, Clock } from 'lucide-react';
+>>>>>>> origin/main
 import { useAppData } from '../../context/AppDataContext';
 import { POPULAR_SEARCHES } from '../../data/mockData';
 import { getLanguageColor } from '../../utils/format';
@@ -25,6 +29,7 @@ export function ExplorePage() {
   const [activeTab, setActiveTab] = useState<'all' | 'snippets' | 'questions' | 'solutions' | 'articles'>('all');
   const [category, setCategory] = useState('All');
   const [language, setLanguage] = useState('All');
+  const [sortBy, setSortBy] = useState<'recent' | 'views' | 'likes'>('recent');
 
   useEffect(() => {
     const paramQ = searchParams.get('q');
@@ -42,34 +47,46 @@ export function ExplorePage() {
 
   const matchedSnippets = useMemo(
     () =>
-      snippets.filter((s) => {
-        if (s.status !== 'published') return false;
-        if (category !== 'All' && s.category !== category) return false;
-        if (language !== 'All' && s.language !== language) return false;
-        if (!qLower) return true;
-        return (
-          s.title.toLowerCase().includes(qLower) ||
-          s.description.toLowerCase().includes(qLower) ||
-          s.language.toLowerCase().includes(qLower) ||
-          s.tags.some((t) => t.toLowerCase().includes(qLower))
-        );
-      }),
-    [snippets, category, language, qLower]
+      snippets
+        .filter((s) => {
+          if (s.status !== 'published') return false;
+          if (category !== 'All' && s.category !== category) return false;
+          if (language !== 'All' && s.language !== language) return false;
+          if (!qLower) return true;
+          return (
+            s.title.toLowerCase().includes(qLower) ||
+            s.description.toLowerCase().includes(qLower) ||
+            s.language.toLowerCase().includes(qLower) ||
+            s.tags.some((t) => t.toLowerCase().includes(qLower))
+          );
+        })
+        .sort((a, b) => {
+          if (sortBy === 'views') return b.views - a.views;
+          if (sortBy === 'likes') return b.likes - a.likes;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }),
+    [snippets, category, language, qLower, sortBy]
   );
 
   const matchedQuestions = useMemo(
     () =>
-      questions.filter((q) => {
-        if (language !== 'All' && q.technology !== language) return false;
-        if (!qLower) return true;
-        return (
-          q.title.toLowerCase().includes(qLower) ||
-          q.description.toLowerCase().includes(qLower) ||
-          q.technology.toLowerCase().includes(qLower) ||
-          q.tags.some((t) => t.toLowerCase().includes(qLower))
-        );
-      }),
-    [questions, language, qLower]
+      questions
+        .filter((q) => {
+          if (language !== 'All' && q.technology !== language) return false;
+          if (!qLower) return true;
+          return (
+            q.title.toLowerCase().includes(qLower) ||
+            q.description.toLowerCase().includes(qLower) ||
+            q.technology.toLowerCase().includes(qLower) ||
+            q.tags.some((t) => t.toLowerCase().includes(qLower))
+          );
+        })
+        .sort((a, b) => {
+          if (sortBy === 'views') return b.views - a.views;
+          if (sortBy === 'likes') return b.likes - a.likes;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        }),
+    [questions, language, qLower, sortBy]
   );
 
   const matchedSolutions = useMemo(
@@ -126,10 +143,10 @@ export function ExplorePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="heading-page text-slate-900 dark:text-white">
           Explore Knowledge
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-body text-slate-600 dark:text-slate-400">
           Search across code snippets, Q&amp;A threads, accepted solutions, and engineering playbooks.
         </p>
       </div>
@@ -144,26 +161,37 @@ export function ExplorePage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search errors, APIs, hooks, SQL queries, or architecture guides..."
-              className="h-11 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] pl-10 pr-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              aria-label="Search knowledge base"
+              className="h-11 w-full rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] pl-10 pr-10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => runSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-white transition-colors"
+                aria-label="Clear search query"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <button
             type="submit"
-            className="h-11 rounded-lg bg-violet-600 px-5 text-sm font-medium text-white hover:bg-violet-500 transition-colors whitespace-nowrap"
+            className="h-11 rounded-lg bg-[#3B82F6] px-5 text-sm font-semibold text-white hover:bg-blue-600 transition-colors whitespace-nowrap"
           >
             Search
           </button>
         </form>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-1 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-slate-400">Popular:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400 mr-0.5">Popular:</span>
             {POPULAR_SEARCHES.slice(0, 5).map((term) => (
               <button
                 key={term}
                 type="button"
                 onClick={() => runSearch(term)}
-                className="text-violet-600 dark:text-violet-300 hover:underline whitespace-nowrap"
+                className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1E293B] px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:border-[#3B82F6]/50 hover:text-[#3B82F6] transition-colors whitespace-nowrap"
               >
                 {term}
               </button>
@@ -171,14 +199,14 @@ export function ExplorePage() {
           </div>
 
           {recentSearches.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-1.5 text-slate-500 dark:text-slate-400">
               <Clock className="h-3.5 w-3.5" />
               {recentSearches.slice(0, 3).map((term) => (
                 <button
                   key={term}
                   type="button"
                   onClick={() => runSearch(term)}
-                  className="hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                  className="rounded-md bg-slate-100 dark:bg-[#162138] px-2 py-0.5 hover:text-[#3B82F6] transition-colors whitespace-nowrap"
                 >
                   {term}
                 </button>
@@ -235,8 +263,81 @@ export function ExplorePage() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Sort results"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'recent' | 'views' | 'likes')}
+              className="h-9 rounded-lg border border-slate-200 dark:border-[#1E2B45] bg-slate-50 dark:bg-[#080D18] px-3 text-xs font-medium text-slate-700 dark:text-slate-200"
+            >
+              <option value="recent">Sort: Most recent</option>
+              <option value="views">Sort: Most viewed</option>
+              <option value="likes">Sort: Most liked</option>
+            </select>
           </div>
         </div>
+
+        {(category !== 'All' || language !== 'All' || sortBy !== 'recent') && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-[#182338] pt-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Active filters:
+            </span>
+            {category !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setCategory('All')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#3B82F6]/10 px-2.5 py-1 font-medium text-[#3B82F6] hover:bg-[#3B82F6]/20 transition-colors"
+              >
+                <span>Category: {category}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {language !== 'All' && (
+              <button
+                type="button"
+                onClick={() => setLanguage('All')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#8B5CF6]/10 px-2.5 py-1 font-medium text-[#8B5CF6] hover:bg-[#8B5CF6]/20 transition-colors"
+              >
+                <span>Language: {language}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {sortBy !== 'recent' && (
+              <button
+                type="button"
+                onClick={() => setSortBy('recent')}
+                className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 dark:bg-slate-700 px-2.5 py-1 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+              >
+                <span>Sort: {sortBy === 'views' ? 'Most viewed' : 'Most liked'}</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCategory('All');
+                setLanguage('All');
+                setSortBy('recent');
+              }}
+              className="ml-auto text-xs font-medium text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+            >
+              Reset all
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Live result count banner */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+        <p className="tabular-nums">
+          Found <span className="font-semibold text-slate-900 dark:text-white">{totalCount}</span>{' '}
+          {totalCount === 1 ? 'result' : 'results'}
+          {qLower && (
+            <>
+              {' '}for <span className="font-mono font-medium text-[#3B82F6]">&ldquo;{query.trim()}&rdquo;</span>
+            </>
+          )}
+        </p>
       </div>
 
       {totalCount === 0 ? (
