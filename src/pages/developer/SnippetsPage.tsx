@@ -56,10 +56,10 @@ export function SnippetsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="heading-page text-slate-900 dark:text-white">
             Code Snippets
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-body text-slate-600 dark:text-slate-400">
             Browse, copy, and share vetted reusable utilities across engineering squads.
           </p>
         </div>
